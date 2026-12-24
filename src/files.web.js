@@ -17,16 +17,17 @@ export function pickBackup() {
   });
 }
 
-// Resolves to a note to show, when there is one.
+// Resolves to a note to show, when there is one. Some browsers offer sharing and then refuse it,
+// so copying is the fallback. Throws only if neither works.
 export async function shareMessage(message) {
-  try {
-    if (navigator.share) await navigator.share({ text: message });
-    else {
-      await navigator.clipboard.writeText(message);
-      return 'Itinerary copied. Paste it into a message.';
+  if (navigator.share) {
+    try {
+      await navigator.share({ text: message });
+      return null;
+    } catch (e) {
+      if (e.name === 'AbortError') return null; // the user closed the share menu
     }
-  } catch (e) {
-    if (e.name !== 'AbortError') throw e;
   }
-  return null;
+  await navigator.clipboard.writeText(message);
+  return 'Itinerary copied. Paste it into a message.';
 }

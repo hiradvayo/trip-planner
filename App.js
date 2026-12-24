@@ -10,7 +10,7 @@ import Home from './src/screens/Home';
 import Trip from './src/screens/Trip';
 import { useTheme } from './src/theme';
 import { mergeTrips, newTrip, normalize, shareText } from './src/trips';
-import { Press, T, ui } from './src/ui';
+import { Press, Sheet, T, ui } from './src/ui';
 import TripSheet from './src/TripSheet';
 
 const KEY = 'trips-v1';
@@ -24,6 +24,7 @@ function Planner() {
   const [undo, setUndo] = useState(null);
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
+  const [shared, setShared] = useState(null); // text to copy by hand
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -73,11 +74,12 @@ function Planner() {
       const message = await shareMessage(shareText(trip));
       if (message) setNote(message);
     } catch {
-      setNote('Could not share the itinerary.');
+      setShared(shareText(trip));
     }
   }
 
   async function toggleReminders() {
+    if (!remindersSupported) return setNote('Reminders only work in the Android app (APK), not in the web version.');
     const on = !trip.remind;
     if (on && !(await askPermission())) return setNote('Allow notifications for this app in your phone settings.');
     update((t) => ({ ...t, remind: on }));
@@ -101,7 +103,7 @@ function Planner() {
         {error && <T color={c.danger} style={{ padding: 20, paddingTop: insets.top + 8 }}>{error}</T>}
         {trip ? (
           <Trip key={trip.id} trip={trip} update={update} remove={remove} onBack={back} onEdit={() => setSheet('edit')}
-            onShare={share} onRemind={remindersSupported ? toggleReminders : null} />
+            onShare={share} onRemind={toggleReminders} />
         ) : (
           <View style={[ui.grow, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
             {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} />}
@@ -124,6 +126,12 @@ function Planner() {
             <T color={c.bg}>{note}</T>
           </View>
         </View>
+      )}
+      {shared && (
+        <Sheet title="Copy your itinerary" onClose={() => setShared(null)}>
+          <T muted>This browser would not share it. Press and hold the text to copy it.</T>
+          <T selectable>{shared}</T>
+        </Sheet>
       )}
       {sheet === 'backup' && (
         <BackupSheet

@@ -37,10 +37,8 @@ export default function Trip({ trip, update, remove, onBack, onEdit, onShare, on
           <View style={[ui.row, { justifyContent: 'space-between', marginBottom: 8 }]}>
             <IconButton name="chevron-back" label="All trips" onPress={onBack} color="#fff" background={white} />
             <View style={[ui.row, { gap: 8 }]}>
-              {onRemind && (
-                <IconButton name={trip.remind ? 'notifications' : 'notifications-outline'} label={trip.remind ? 'Turn reminders off' : 'Turn reminders on'}
-                  onPress={onRemind} color="#fff" background={white} />
-              )}
+              <IconButton name={trip.remind ? 'notifications' : 'notifications-outline'} label={trip.remind ? 'Turn reminders off' : 'Turn reminders on'}
+                onPress={onRemind} color="#fff" background={white} />
               <IconButton name="share-outline" label="Share itinerary" onPress={onShare} color="#fff" background={white} />
               <IconButton name="create-outline" label="Edit trip" onPress={onEdit} color="#fff" background={white} />
             </View>
