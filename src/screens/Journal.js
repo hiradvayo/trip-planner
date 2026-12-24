@@ -3,7 +3,7 @@ import { Image, ScrollView, View } from 'react-native';
 import { shareMessage } from '../files';
 import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
-import { recapText, shortDate, tripDays, upsert, weekday } from '../trips';
+import { journalDays, recapText, shortDate, upsert, weekday } from '../trips';
 import { Button, Card, IconButton, Input, Press, T, ui } from '../ui';
 
 export default function Journal({ trip, update, remove }) {
@@ -38,7 +38,7 @@ export default function Journal({ trip, update, remove }) {
       <Button soft icon="share-outline" title="Share trip recap" onPress={shareRecap} />
       {message && <T muted>{message}</T>}
       {!photosSupported && <T muted>Photos can be added in the Android app.</T>}
-      {tripDays(trip).map((day) => {
+      {journalDays(trip).map((day) => {
         const entry = entryFor(day);
         return (
           <Card key={day}>

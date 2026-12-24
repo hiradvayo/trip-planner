@@ -13,7 +13,7 @@ function ExpenseSheet({ item, people, currency, onSave, onDelete, onClose }) {
   const [name, setName] = useState(item.name || '');
   const [type, setType] = useState(item.type || 'food');
   const [paidBy, setPaidBy] = useState(item.id ? item.paidBy || '' : people[0] || '');
-  const [sharedBy, setSharedBy] = useState(item.sharedBy || people);
+  const [sharedBy, setSharedBy] = useState(item.sharedBy?.length ? item.sharedBy : people);
   const [error, setError] = useState(null);
 
   function save() {

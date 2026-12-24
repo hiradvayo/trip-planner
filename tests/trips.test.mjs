@@ -154,3 +154,23 @@ test('calendar states are always true or false (Android crashes otherwise)', () 
     assert.equal(typeof state.inside, 'boolean');
   }
 });
+
+test('nothing disappears when trip dates change', () => {
+  const x = trip();
+  x.bookings = [{ id: 'f', type: 'flight', day: '2027-05-01' }];
+  x.journal = [{ id: '2027-05-01', note: 'kept', photos: [] }, { id: '2027-06-01', note: '', photos: [] }];
+  assert.equal(t.bookingsFor(x, '2027-02-27').length, 1);
+  assert.equal(t.journalDays(x).at(-1), '2027-05-01');
+});
+
+test('damaged backups are refused', () => {
+  for (const bad of [
+    { expenses: [{ id: 'e', name: 'x', cents: 'ten' }] },
+    { packing: [{ id: 'p' }] },
+    { activities: [{ id: 'a', day: '2027-02-27', name: 'x', time: 9 }] },
+    { bookings: [{ id: 'b' }] },
+    { currency: 5 },
+  ]) {
+    assert.throws(() => t.readBackup(t.makeBackup([{ ...trip(), ...bad }])), JSON.stringify(bad));
+  }
+});

@@ -48,7 +48,8 @@ function Planner() {
 
   useEffect(() => {
     if (trips === null) return;
-    syncReminders(trips).catch(() => setNote('Could not schedule reminders.'));
+    const timer = setTimeout(() => syncReminders(trips).catch(() => setNote('Could not schedule reminders.')), 1000);
+    return () => clearTimeout(timer);
   }, [trips]);
 
   useEffect(() => {
@@ -90,7 +91,7 @@ function Planner() {
   async function toggleReminders() {
     if (!remindersSupported) return setNote('Reminders only work in the Android app (APK), not in the web version.');
     const on = !trip.remind;
-    if (on && !(await askPermission())) return setNote('Allow notifications for this app in your phone settings.');
+    if (on && !(await askPermission().catch(() => false))) return setNote('Allow notifications for this app in your phone settings.');
     update((t) => ({ ...t, remind: on }));
     setNote(on ? 'Reminders on: the evening before, and 1 hour before timed activities.' : 'Reminders off.');
   }

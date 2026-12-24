@@ -25,3 +25,8 @@ test('a whole confirmation', () => {
   const hotel = parseBooking('Hotel Artemide\nCheck-in: June 15, 2027\nAddress: Via Nazionale 22\nConfirmation: HX99821');
   assert.deepEqual([hotel.type, hotel.title, hotel.address, hotel.code, hotel.day], ['hotel', 'Hotel Artemide', 'Via Nazionale 22', 'HX99821', '']);
 });
+
+test('ordinary words are not flight numbers', () => {
+  assert.equal(parseBooking('Your flight on 15 June 2027').title, 'Your flight on 15 June 2027');
+  assert.equal(parseBooking('Flight to Rome\nFlight AZ204').title, 'Flight AZ204');
+});

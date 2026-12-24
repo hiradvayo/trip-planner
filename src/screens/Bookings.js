@@ -13,7 +13,9 @@ function BookingSheet({ item, days, onSave, onDelete, onClose }) {
   const [filled, setFilled] = useState(false);
   const fill = () => {
     if (!pasted.trim()) return setError('Paste the confirmation text first.');
-    setForm((f) => ({ ...f, ...parseBooking(pasted, days) }));
+    const found = Object.entries(parseBooking(pasted, days));
+    // Anything already typed stays; only the type and day chips are replaced.
+    setForm((f) => ({ ...f, ...Object.fromEntries(found.filter(([key, value]) => value && (!f[key] || key === 'type' || key === 'day'))) }));
     setPasted(null);
     setFilled(true);
     setError(null);

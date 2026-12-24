@@ -171,6 +171,7 @@ export const makeBackup = (trips) => JSON.stringify({ app: 'trip-planner', versi
 export function readBackup(text) {
   const data = JSON.parse(text);
   const isDate = (d) => typeof d === 'string' && parseDate(d) !== null;
+  const isText = (v) => typeof v === 'string';
   const valid = (t) =>
     t && typeof t.id === 'string' && typeof t.destination === 'string' && t.destination &&
     isDate(t.start) && isDate(t.end) && !tripError(t) &&
@@ -179,7 +180,12 @@ export function readBackup(text) {
       Array.isArray(j.photos) && j.photos.every((p) => /^[a-z0-9]+\.[a-z]+$/.test(p))))) &&
     ['activities', 'expenses', 'packing', 'bookings'].every(
       (key) => t[key] === undefined || (Array.isArray(t[key]) && t[key].every((x) => x && typeof x.id === 'string'))) &&
-    (t.activities || []).every((a) => isDate(a.day));
+    (t.activities || []).every((a) => isDate(a.day) && isText(a.name) && /^$|^\d\d:\d\d$/.test(a.time ?? '')) &&
+    (t.expenses || []).every((e) => Number.isInteger(e.cents) && isText(e.name)) &&
+    (t.packing || []).every((i) => isText(i.name)) &&
+    (t.bookings || []).every((b) => isText(b.title)) &&
+    (t.budget === undefined || Number.isInteger(t.budget)) &&
+    ['currency', 'cover', 'passport', 'rate'].every((key) => t[key] === undefined || isText(t[key]));
   if (data?.app !== 'trip-planner' || !Array.isArray(data.trips) || !data.trips.every(valid)) {
     throw new Error('Not a Trip Planner backup');
   }
@@ -231,7 +237,7 @@ export function dayPlan(trip, day, clock) {
 
 // Bookings to have at hand: that day's, hotels, and any without a date.
 export const bookingsFor = (trip, day) =>
-  trip.bookings.filter((b) => !b.day || b.day === day || b.type === 'hotel');
+  trip.bookings.filter((b) => !b.day || b.day === day || b.type === 'hotel' || !tripDays(trip).includes(b.day));
 
 // Who owes whom. Only expenses with a payer are split; whole cents, so nothing gets lost.
 export function balances(trip) {
@@ -312,6 +318,9 @@ export function convert(amount, rate) {
   const r = Number(String(rate).trim().replace(',', '.'));
   return a === null || !(r > 0) ? null : Math.round(a * r);
 }
+
+export const journalDays = (trip) =>
+  [...new Set([...tripDays(trip), ...trip.journal.filter((j) => j.note || j.photos.length).map((j) => j.id)])].sort();
 
 export const usedPhotos = (trips) => new Set(trips.flatMap((t) => t.journal.flatMap((j) => j.photos)));
 

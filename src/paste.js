@@ -46,7 +46,9 @@ export function findCode(text) {
 }
 
 export function parseBooking(text, tripDays = []) {
-  const flight = /\bflight\s*(?:number|no\.?)?\s*[:#]?\s*([A-Z][A-Z0-9]\s?\d{2,4})\b/i.exec(text);
+  // Airline codes are written in capitals, which tells "AZ 204" apart from "on 15".
+  const flight = [...text.matchAll(/\bflight\s*(?:number|no\.?)?\s*[:#]?\s*([A-Z][A-Z0-9]\s?\d{2,4})\b/gi)]
+    .find((m) => m[1] === m[1].toUpperCase());
   const type = flight || /\b(boarding|airline|departure gate)\b/i.test(text) ? 'flight'
     : /\b(hotel|check-?in|hostel|apartment|room|nights?)\b/i.test(text) ? 'hotel'
     : /\b(train|bus|ferry|coach|car rental)\b/i.test(text) ? 'transport'

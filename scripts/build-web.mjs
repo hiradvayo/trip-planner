@@ -16,7 +16,7 @@ const urls = ['./', ...files.map((f) => encodeURI(relative('dist', f)))];
 
 writeFileSync('dist/sw.js', `const CACHE = 'trips-${hash.digest('hex').slice(0, 12)}';
 const FILES = ${JSON.stringify(urls)};
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))));
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((url) => new Request(url, { cache: 'reload' }))))));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) =>
   Promise.all(keys.filter((k) => k.startsWith('trips-') && k !== CACHE).map((k) => caches.delete(k))))));
 self.addEventListener('fetch', (e) => {
