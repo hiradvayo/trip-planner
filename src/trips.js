@@ -126,6 +126,8 @@ export const normalize = (trip) => ({
   budget: 0,
   activities: [],
   packing: [],
+  bookings: [],
+  remind: false,
   ...trip,
   expenses: (trip.expenses || []).map((e) => ({ type: 'other', ...e })),
 });
@@ -135,3 +137,63 @@ export const newTrip = (fields) => normalize({ id: newId(), ...fields });
 // Adds the item, or replaces the one with the same id.
 export const upsert = (list, item) =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+
+export const BOOKING_TYPES = [
+  { id: 'flight', label: 'Flight', icon: 'airplane' },
+  { id: 'hotel', label: 'Hotel', icon: 'bed' },
+  { id: 'transport', label: 'Transport', icon: 'train' },
+  { id: 'ticket', label: 'Ticket', icon: 'ticket' },
+  { id: 'other', label: 'Other', icon: 'document-text' },
+];
+
+export const mapUrl = (place, destination, os) => {
+  const query = encodeURIComponent(`${place}, ${destination}`);
+  return os === 'ios' ? `https://maps.apple.com/?q=${query}` : `https://www.google.com/maps/search/?api=1&query=${query}`;
+};
+
+// Plain text to send to friends. Booking codes stay out on purpose: they can give access to a booking.
+export function shareText(trip) {
+  const lines = [`${trip.destination} · ${dateRange(trip.start, trip.end)}`];
+  for (const day of tripDays(trip)) {
+    const items = activitiesOn(trip, day);
+    if (!items.length) continue;
+    lines.push('', `${weekday(day)} ${shortDate(day)}`);
+    for (const a of items) lines.push(`• ${a.time ? `${a.time} ` : ''}${a.name}${a.place ? ` (${a.place})` : ''}`);
+  }
+  return lines.join('\n');
+}
+
+export const makeBackup = (trips) => JSON.stringify({ app: 'trip-planner', version: 1, trips }, null, 2);
+
+// Returns the trips in a backup file, or throws if it is not one.
+export function readBackup(text) {
+  const data = JSON.parse(text);
+  const isDate = (d) => typeof d === 'string' && parseDate(d) !== null;
+  const valid = (t) =>
+    t && typeof t.id === 'string' && typeof t.destination === 'string' && t.destination &&
+    isDate(t.start) && isDate(t.end) && !tripError(t) &&
+    ['activities', 'expenses', 'packing', 'bookings'].every(
+      (key) => t[key] === undefined || (Array.isArray(t[key]) && t[key].every((x) => x && typeof x.id === 'string'))) &&
+    (t.activities || []).every((a) => isDate(a.day));
+  if (data?.app !== 'trip-planner' || !Array.isArray(data.trips) || !data.trips.every(valid)) {
+    throw new Error('Not a Trip Planner backup');
+  }
+  return data.trips.map(normalize);
+}
+
+// Trips in the backup replace the same trip; the others are kept.
+export const mergeTrips = (current, incoming) => incoming.reduce(upsert, current);
+
+// Which reminders to schedule, soonest first. Phones only keep a limited number.
+export function reminderPlan(trips, now = new Date(), limit = 60) {
+  const at = (day, hour, minute) => new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8), hour, minute);
+  const list = [];
+  for (const trip of trips.filter((t) => t.remind)) {
+    list.push({ date: at(trip.start, -6, 0), title: `${trip.destination} is tomorrow`, body: 'Check your packing list and bookings.' });
+    for (const a of trip.activities.filter((x) => x.time)) {
+      const [hour, minute] = a.time.split(':').map(Number);
+      list.push({ date: at(a.day, hour - 1, minute), title: `In 1 hour: ${a.name}`, body: a.place || trip.destination });
+    }
+  }
+  return list.filter((r) => r.date > now).sort((a, b) => a.date - b.date).slice(0, limit);
+}

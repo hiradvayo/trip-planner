@@ -3,10 +3,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import BackupSheet from './src/BackupSheet';
+import { shareMessage } from './src/files';
+import { askPermission, remindersSupported, syncReminders } from './src/reminders';
 import Home from './src/screens/Home';
 import Trip from './src/screens/Trip';
 import { useTheme } from './src/theme';
-import { newTrip, normalize } from './src/trips';
+import { mergeTrips, newTrip, normalize, shareText } from './src/trips';
 import { Press, T, ui } from './src/ui';
 import TripSheet from './src/TripSheet';
 
@@ -17,9 +20,10 @@ function Planner() {
   const insets = useSafeAreaInsets();
   const [trips, setTrips] = useState(null); // null until loaded, so we never save over stored trips
   const [openId, setOpenId] = useState(null);
-  const [sheet, setSheet] = useState(null); // 'new' or 'edit'
+  const [sheet, setSheet] = useState(null); // 'new', 'edit' or 'backup'
   const [undo, setUndo] = useState(null);
   const [error, setError] = useState(null);
+  const [note, setNote] = useState(null);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -31,6 +35,17 @@ function Planner() {
     if (trips === null) return;
     AsyncStorage.setItem(KEY, JSON.stringify(trips)).catch(() => setError('Could not save your last change.'));
   }, [trips]);
+
+  useEffect(() => {
+    if (trips === null) return;
+    syncReminders(trips).catch(() => setNote('Could not schedule reminders.'));
+  }, [trips]);
+
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(null), 4000);
+    return () => clearTimeout(timer);
+  }, [note]);
 
   useEffect(() => {
     if (!undo) return;
@@ -53,6 +68,22 @@ function Planner() {
   };
   const remove = (label, fn) => offerUndo(label, trips.map((t) => (t.id === openId ? fn(t) : t)));
 
+  async function share() {
+    try {
+      const message = await shareMessage(shareText(trip));
+      if (message) setNote(message);
+    } catch {
+      setNote('Could not share the itinerary.');
+    }
+  }
+
+  async function toggleReminders() {
+    const on = !trip.remind;
+    if (on && !(await askPermission())) return setNote('Allow notifications for this app in your phone settings.');
+    update((t) => ({ ...t, remind: on }));
+    setNote(on ? 'Reminders on: the evening before, and 1 hour before timed activities.' : 'Reminders off.');
+  }
+
   function save(fields) {
     if (sheet === 'edit') update((t) => ({ ...t, ...fields }));
     else {
@@ -69,10 +100,11 @@ function Planner() {
       <KeyboardAvoidingView style={ui.grow} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {error && <T color={c.danger} style={{ padding: 20, paddingTop: insets.top + 8 }}>{error}</T>}
         {trip ? (
-          <Trip key={trip.id} trip={trip} update={update} remove={remove} onBack={back} onEdit={() => setSheet('edit')} />
+          <Trip key={trip.id} trip={trip} update={update} remove={remove} onBack={back} onEdit={() => setSheet('edit')}
+            onShare={share} onRemind={remindersSupported ? toggleReminders : null} />
         ) : (
           <View style={[ui.grow, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-            {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} />}
+            {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} />}
           </View>
         )}
       </KeyboardAvoidingView>
@@ -86,7 +118,24 @@ function Planner() {
           </View>
         </View>
       )}
-      {sheet && (
+      {note && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 140, maxWidth: 480, alignSelf: 'center' }}>
+          <View style={{ backgroundColor: c.text, borderRadius: 14, padding: 14 }}>
+            <T color={c.bg}>{note}</T>
+          </View>
+        </View>
+      )}
+      {sheet === 'backup' && (
+        <BackupSheet
+          trips={trips || []}
+          onClose={() => setSheet(null)}
+          onRestore={(restored) => {
+            offerUndo(`Restored ${restored.length} ${restored.length === 1 ? 'trip' : 'trips'}`, mergeTrips(trips, restored));
+            setSheet(null);
+          }}
+        />
+      )}
+      {(sheet === 'new' || sheet === 'edit') && (
         <TripSheet
           trip={sheet === 'edit' ? trip : null}
           onClose={() => setSheet(null)}

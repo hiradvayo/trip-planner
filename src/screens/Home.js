@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
 import { budgetSummary, dateRange, formatMoney, tripStatus } from '../trips';
-import { Button, Card, Empty, Fab, Icon, Press, T, ui } from '../ui';
+import { Button, Card, Empty, Fab, Icon, IconButton, Press, T, ui } from '../ui';
 
 function Hero({ trip, onPress }) {
   const packed = trip.packing.filter((i) => i.done).length;
@@ -47,7 +47,7 @@ function Row({ trip, onPress }) {
   );
 }
 
-export default function Home({ trips, onOpen, onNew }) {
+export default function Home({ trips, onOpen, onNew, onBackup }) {
   const upcoming = trips.filter((t) => !tripStatus(t).past).sort((a, b) => a.start.localeCompare(b.start));
   const past = trips.filter((t) => tripStatus(t).past).sort((a, b) => b.start.localeCompare(a.start));
   const [next, ...later] = upcoming;
@@ -62,9 +62,12 @@ export default function Home({ trips, onOpen, onNew }) {
   return (
     <View style={ui.grow}>
       <ScrollView contentContainerStyle={ui.page}>
-        <View>
-          <T variant="title">Your trips</T>
-          <T muted>Plan the days, watch the budget, pack it all.</T>
+        <View style={[ui.row, { alignItems: 'flex-start' }]}>
+          <View style={ui.grow}>
+            <T variant="title">Your trips</T>
+            <T muted>Plan the days, watch the budget, pack it all.</T>
+          </View>
+          <IconButton name="cloud-download-outline" label="Backup and restore" onPress={onBackup} />
         </View>
         {next && <Hero trip={next} onPress={() => onOpen(next.id)} />}
         {section('Later', later)}

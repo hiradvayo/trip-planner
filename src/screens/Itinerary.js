@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
-import { ACTIVITY_TYPES, activitiesOn, formatTimeInput, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
-import { Button, Card, Chips, Empty, Fab, Icon, Input, Press, Sheet, T, ui } from '../ui';
+import { ACTIVITY_TYPES, activitiesOn, formatTimeInput, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
+import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
 function ActivitySheet({ item, onSave, onDelete, onClose }) {
   const c = useTheme();
@@ -66,16 +66,22 @@ export default function Itinerary({ trip, update, remove }) {
         {items.map((a) => {
           const type = ACTIVITY_TYPES.find((t) => t.id === a.type) || ACTIVITY_TYPES[4];
           return (
-            <Press key={a.id} accessibilityLabel={`Edit ${a.name}`} onPress={() => setEditing(a)} style={[ui.row, { alignItems: 'flex-start' }]}>
+            <View key={a.id} style={[ui.row, { alignItems: 'flex-start' }]}>
               <T variant="label" muted style={{ width: 42, paddingTop: 20 }}>{a.time || '—'}</T>
               <Card style={[ui.grow, ui.row]}>
-                <View style={[ui.badge, { backgroundColor: c.soft }]}><Icon name={type.icon} size={19} color={c.accent} /></View>
-                <View style={ui.grow}>
-                  <T variant="strong">{a.name}</T>
-                  {!!a.place && <T muted>{a.place}</T>}
-                </View>
+                <Press accessibilityLabel={`Edit ${a.name}`} onPress={() => setEditing(a)} style={[ui.row, ui.grow]}>
+                  <View style={[ui.badge, { backgroundColor: c.soft }]}><Icon name={type.icon} size={19} color={c.accent} /></View>
+                  <View style={ui.grow}>
+                    <T variant="strong">{a.name}</T>
+                    {!!a.place && <T muted>{a.place}</T>}
+                  </View>
+                </Press>
+                {!!a.place && (
+                  <IconButton name="navigate-outline" label={`Map of ${a.place}`} color={c.accent}
+                    onPress={() => Linking.openURL(mapUrl(a.place, trip.destination, Platform.OS))} />
+                )}
               </Card>
-            </Press>
+            </View>
           );
         })}
         {items.length === 0 && <Empty icon="sunny-outline" title="A free day" text="Nothing planned yet. Add the first thing you want to do." />}

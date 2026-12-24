@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { dateRange, tripStatus } from '../trips';
 import { Icon, IconButton, Press, T, ui } from '../ui';
+import Bookings from './Bookings';
 import Budget from './Budget';
 import Itinerary from './Itinerary';
 import Packing from './Packing';
@@ -12,9 +13,10 @@ const TABS = [
   { name: 'Itinerary', icon: 'calendar', Screen: Itinerary },
   { name: 'Budget', icon: 'wallet', Screen: Budget },
   { name: 'Packing', icon: 'briefcase', Screen: Packing },
+  { name: 'Bookings', icon: 'document-text', Screen: Bookings },
 ];
 
-export default function Trip({ trip, update, remove, onBack, onEdit }) {
+export default function Trip({ trip, update, remove, onBack, onEdit, onShare, onRemind }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('Itinerary');
@@ -34,7 +36,14 @@ export default function Trip({ trip, update, remove, onBack, onEdit }) {
         <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', gap: 4 }}>
           <View style={[ui.row, { justifyContent: 'space-between', marginBottom: 8 }]}>
             <IconButton name="chevron-back" label="All trips" onPress={onBack} color="#fff" background={white} />
-            <IconButton name="create-outline" label="Edit trip" onPress={onEdit} color="#fff" background={white} />
+            <View style={[ui.row, { gap: 8 }]}>
+              {onRemind && (
+                <IconButton name={trip.remind ? 'notifications' : 'notifications-outline'} label={trip.remind ? 'Turn reminders off' : 'Turn reminders on'}
+                  onPress={onRemind} color="#fff" background={white} />
+              )}
+              <IconButton name="share-outline" label="Share itinerary" onPress={onShare} color="#fff" background={white} />
+              <IconButton name="create-outline" label="Edit trip" onPress={onEdit} color="#fff" background={white} />
+            </View>
           </View>
           <T variant="title" color="#fff" numberOfLines={1}>{trip.destination}</T>
           <T color="rgba(255,255,255,0.9)">{dateRange(trip.start, trip.end)} · {tripStatus(trip).label}</T>

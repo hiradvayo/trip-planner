@@ -50,3 +50,33 @@ test('older saved trips still load', () => {
   assert.equal(old.expenses[0].type, 'other');
   assert.deepEqual(old.packing, []);
 });
+
+test('map links and shared text', () => {
+  assert.match(t.mapUrl('Trevi Fountain', 'Rome', 'ios'), /^https:\/\/maps\.apple\.com\/\?q=Trevi%20Fountain%2C%20Rome$/);
+  assert.match(t.mapUrl('A&B', 'Rome', 'android'), /google\.com.*A%26B/);
+  const x = trip();
+  x.activities = [{ day: '2027-02-28', time: '09:00', name: 'Museum', place: 'Centre' }];
+  x.bookings = [{ id: 'b', code: 'SECRET1' }];
+  assert.match(t.shareText(x), /Sun 28 Feb\n• 09:00 Museum \(Centre\)/);
+  assert.doesNotMatch(t.shareText(x), /SECRET1/);
+});
+
+test('backup and restore', () => {
+  const x = trip();
+  assert.deepEqual(t.readBackup(t.makeBackup([x])), [x]);
+  assert.throws(() => t.readBackup('hello'));
+  assert.throws(() => t.readBackup('{"trips": []}'));
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...x, start: 'soon' }])));
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...x, packing: 5 }])));
+  const other = { ...trip(), id: 'other' };
+  const merged = t.mergeTrips([x, other], [{ ...x, destination: 'Milan' }]);
+  assert.deepEqual(merged.map((m) => m.destination), ['Milan', 'Rome']);
+});
+
+test('reminders', () => {
+  const x = { ...trip(), remind: true, activities: [{ day: '2027-02-28', time: '00:30', name: 'Night train' }] };
+  const plan = t.reminderPlan([x], new Date(2027, 0, 1));
+  assert.deepEqual(plan.map((r) => [r.date.getDate(), r.date.getHours(), r.date.getMinutes()]), [[26, 18, 0], [27, 23, 30]]);
+  assert.equal(t.reminderPlan([x], new Date(2027, 5, 1)).length, 0);
+  assert.equal(t.reminderPlan([{ ...x, remind: false }], new Date(2027, 0, 1)).length, 0);
+});

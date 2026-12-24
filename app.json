@@ -21,6 +21,10 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single"
-    }
+    },
+    "plugins": [
+      "expo-sharing",
+      "expo-notifications"
+    ]
   }
 }
