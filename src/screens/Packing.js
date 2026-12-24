@@ -33,7 +33,7 @@ export default function Packing({ trip, update, remove }) {
         <Card style={{ paddingVertical: 4, gap: 0 }}>
           {[...trip.packing].sort((a, b) => a.done - b.done).map((item) => (
             <View key={item.id} style={[ui.row, { minHeight: 50 }]}>
-              <Press accessibilityRole="checkbox" aria-checked={item.done} accessibilityLabel={item.name} style={[ui.row, ui.grow, { minHeight: 50 }]}
+              <Press accessibilityRole="checkbox" aria-checked={!!item.done} accessibilityLabel={item.name} style={[ui.row, ui.grow, { minHeight: 50 }]}
                 onPress={() => change((list) => list.map((i) => (i.id === item.id ? { ...i, done: !i.done } : i)))}>
                 <Icon name={item.done ? 'checkmark-circle' : 'ellipse-outline'} size={25} color={item.done ? c.accent : c.muted} />
                 <T muted={item.done} style={[ui.grow, item.done && { textDecorationLine: 'line-through' }]}>{item.name}</T>

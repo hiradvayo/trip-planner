@@ -146,3 +146,11 @@ test('journal recap and safe backups', () => {
   assert.equal(t.readBackup(t.makeBackup([x])).length, 1);
   assert.throws(() => t.readBackup(t.makeBackup([{ ...x, journal: [{ id: '2027-02-28', note: '', photos: ['../x.jpg'] }] }])));
 });
+
+test('calendar states are always true or false (Android crashes otherwise)', () => {
+  for (const [start, end] of [['', ''], ['2027-01-02', ''], ['2027-01-02', '2027-01-05']]) {
+    const state = t.dayState('2027-01-03', start, end);
+    assert.equal(typeof state.edge, 'boolean');
+    assert.equal(typeof state.inside, 'boolean');
+  }
+});

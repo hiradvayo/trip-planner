@@ -324,3 +324,9 @@ export function recapText(trip) {
   }
   return lines.join('\n');
 }
+
+// Android crashes if a "selected" state is anything but true or false.
+export const dayState = (day, start, end) => ({
+  edge: day === start || day === end,
+  inside: Boolean(start && end && day > start && day < end),
+});
