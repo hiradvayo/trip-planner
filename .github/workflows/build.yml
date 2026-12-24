@@ -1,0 +1,64 @@
+# On every push: test, publish the web app to GitHub Pages, and attach an Android APK to a release.
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Project pages live under /<repository name>/.
+      - run: |
+          node -e 'const f=require("fs"),j=require("./app.json");j.expo.experiments={baseUrl:"/"+process.env.GITHUB_REPOSITORY.split("/")[1]};f.writeFileSync("app.json",JSON.stringify(j))'
+      - run: npm run build:web
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+          include-hidden-files: true
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm test
+      # A rising version code lets a newer APK install over an older one.
+      - run: |
+          node -e 'const f=require("fs"),j=require("./app.json");j.expo.android.versionCode=+process.env.GITHUB_RUN_NUMBER;f.writeFileSync("app.json",JSON.stringify(j))'
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: android
+      - run: |
+          cp android/app/build/outputs/apk/release/app-release.apk trip-planner.apk
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" trip-planner.apk --title "Trip Planner 1.0.$GITHUB_RUN_NUMBER" --notes "Download trip-planner.apk on an Android phone and open it."
+        env:
+          GH_TOKEN: ${{ github.token }}
