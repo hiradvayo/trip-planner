@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Split, { SplitFields } from './Split';
 import { ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
 import { EXPENSE_TYPES, budgetSummary, formatMoney, newId, parseMoney, upsert } from '../trips';
@@ -6,23 +7,27 @@ import { Button, Card, Chips, Empty, Fab, Icon, Input, Press, Progress, Sheet, T
 
 const asText = (cents) => (cents ? String(cents / 100) : '');
 
-function ExpenseSheet({ item, currency, onSave, onDelete, onClose }) {
+function ExpenseSheet({ item, people, currency, onSave, onDelete, onClose }) {
   const c = useTheme();
   const [amount, setAmount] = useState(asText(item.cents));
   const [name, setName] = useState(item.name || '');
   const [type, setType] = useState(item.type || 'food');
+  const [paidBy, setPaidBy] = useState(item.id ? item.paidBy || '' : people[0] || '');
+  const [sharedBy, setSharedBy] = useState(item.sharedBy || people);
   const [error, setError] = useState(null);
 
   function save() {
     const cents = parseMoney(amount);
     if (!cents) return setError('Enter an amount above zero.');
-    onSave({ id: item.id || newId(), cents, type, name: name.trim() || EXPENSE_TYPES.find((t) => t.id === type).label });
+    if (paidBy && !sharedBy.length) return setError('Choose who shares this cost.');
+    onSave({ id: item.id || newId(), cents, type, paidBy, sharedBy: paidBy ? sharedBy : [], name: name.trim() || EXPENSE_TYPES.find((t) => t.id === type).label });
   }
 
   return (
     <Sheet title={item.id ? 'Edit expense' : 'Add expense'} onClose={onClose}>
       <Input label={`Amount (${currency})`} placeholder="0.00" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
       <Chips options={EXPENSE_TYPES} value={type} onChange={setType} />
+      {people.length > 1 && <SplitFields people={people} paidBy={paidBy} sharedBy={sharedBy} onPaidBy={setPaidBy} onSharedBy={setSharedBy} />}
       <Input label="Description" placeholder="Optional" value={name} onChangeText={setName} />
       {error && <T color={c.danger}>{error}</T>}
       <Button title="Save expense" onPress={save} />
@@ -87,6 +92,7 @@ export default function Budget({ trip, update, remove }) {
             ))}
           </Card>
         )}
+        <Split trip={trip} update={update} />
         {[...trip.expenses].reverse().map((e) => (
           <Press key={e.id} accessibilityLabel={`Edit ${e.name}`} onPress={() => setEditing(e)}>
             <Card style={ui.row}>
@@ -108,6 +114,7 @@ export default function Budget({ trip, update, remove }) {
       {editing && (
         <ExpenseSheet
           item={editing}
+          people={trip.people}
           currency={trip.currency}
           onClose={() => setEditing(null)}
           onSave={(item) => { update((t) => ({ ...t, expenses: upsert(t.expenses, item) })); setEditing(null); }}

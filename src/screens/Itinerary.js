@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
+import Checks from './Checks';
 import { useTheme } from '../theme';
 import { ACTIVITY_TYPES, activitiesOn, formatTimeInput, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
@@ -60,6 +61,7 @@ export default function Itinerary({ trip, update, remove }) {
         </ScrollView>
       </View>
       <ScrollView contentContainerStyle={[ui.page, { paddingTop: 4 }]}>
+        <Checks trip={trip} />
         <T variant="heading">
           {day >= trip.start && day <= trip.end ? `Day ${days.filter((d) => d >= trip.start && d <= day).length}` : 'Outside trip dates'} · {shortDate(day)}
         </T>

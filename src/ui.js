@@ -63,7 +63,7 @@ export function Input({ label, style, ...props }) {
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
         {...props}
-        style={[ui.input, { color: c.text, backgroundColor: c.soft, borderColor: focus ? c.accent : c.soft }]}
+        style={[ui.input, props.multiline && { height: 110, paddingTop: 12, textAlignVertical: 'top' }, { color: c.text, backgroundColor: c.soft, borderColor: focus ? c.accent : c.soft }]}
       />
     </View>
   );

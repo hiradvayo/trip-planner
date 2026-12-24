@@ -2,24 +2,31 @@ import { useEffect, useState } from 'react';
 import { BackHandler, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
-import { dateRange, tripStatus } from '../trips';
+import { dateRange, today, tripStatus } from '../trips';
 import { Icon, IconButton, Press, T, ui } from '../ui';
 import Bookings from './Bookings';
 import Budget from './Budget';
 import Itinerary from './Itinerary';
+import Journal from './Journal';
 import Packing from './Packing';
+import TravelDay from './TravelDay';
+import TripPack from '../TripPack';
 
 const TABS = [
   { name: 'Itinerary', icon: 'calendar', Screen: Itinerary },
   { name: 'Budget', icon: 'wallet', Screen: Budget },
   { name: 'Packing', icon: 'briefcase', Screen: Packing },
   { name: 'Bookings', icon: 'document-text', Screen: Bookings },
+  { name: 'Journal', icon: 'book', Screen: Journal },
 ];
 
 export default function Trip({ trip, update, remove, onBack, onEdit, onShare, onRemind }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('Itinerary');
+  const [travelling, setTravelling] = useState(false);
+  const [pack, setPack] = useState(false);
+  const active = trip.start <= today() && today() <= trip.end;
   const { Screen } = TABS.find((t) => t.name === tab);
   const white = 'rgba(255,255,255,0.18)';
 
@@ -45,8 +52,20 @@ export default function Trip({ trip, update, remove, onBack, onEdit, onShare, on
           </View>
           <T variant="title" color="#fff" numberOfLines={1}>{trip.destination}</T>
           <T color="rgba(255,255,255,0.9)">{dateRange(trip.start, trip.end)} · {tripStatus(trip).label}</T>
+          <View style={[ui.wrap, { marginTop: 8 }]}>
+          <Press onPress={() => setTravelling(true)} style={[ui.chip, { backgroundColor: active ? '#fff' : white }]}>
+            <Icon name="navigate-circle" size={18} color={active ? trip.cover : '#fff'} />
+            <T variant="label" color={active ? trip.cover : '#fff'}>{active ? "Open today's plan" : 'Preview travel day'}</T>
+          </Press>
+          <Press onPress={() => setPack(true)} style={[ui.chip, { backgroundColor: white }]}>
+            <Icon name="briefcase-outline" size={17} color="#fff" />
+            <T variant="label" color="#fff">Trip pack</T>
+          </Press>
+          </View>
         </View>
       </View>
+      {pack && <TripPack trip={trip} update={update} onClose={() => setPack(false)} />}
+      {travelling && <TravelDay trip={trip} onClose={() => setTravelling(false)} />}
       <View style={ui.grow}>
         <Screen trip={trip} update={update} remove={remove} />
       </View>

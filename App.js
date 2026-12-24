@@ -5,11 +5,12 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BackupSheet from './src/BackupSheet';
 import { shareMessage } from './src/files';
+import { removeUnusedPhotos } from './src/photos';
 import { askPermission, remindersSupported, syncReminders } from './src/reminders';
 import Home from './src/screens/Home';
 import Trip from './src/screens/Trip';
 import { useTheme } from './src/theme';
-import { mergeTrips, newTrip, normalize, shareText } from './src/trips';
+import { mergeTrips, newTrip, normalize, shareText, usedPhotos } from './src/trips';
 import { Press, Sheet, T, ui } from './src/ui';
 import TripSheet from './src/TripSheet';
 
@@ -28,7 +29,15 @@ function Planner() {
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
-      .then((saved) => setTrips(saved ? JSON.parse(saved).map(normalize) : []))
+      .then((saved) => {
+        const loaded = saved ? JSON.parse(saved).map(normalize) : [];
+        setTrips(loaded);
+        try {
+          if (saved) removeUnusedPhotos(usedPhotos(loaded));
+        } catch {
+          // Tidying up is optional; the trips have loaded.
+        }
+      })
       .catch(() => setError('Could not read your saved trips. Nothing has been overwritten.'));
   }, []);
 

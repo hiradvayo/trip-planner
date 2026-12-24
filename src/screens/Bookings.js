@@ -1,13 +1,23 @@
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
+import { parseBooking } from '../paste';
 import { useTheme } from '../theme';
-import { BOOKING_TYPES, mapUrl, newId, upsert } from '../trips';
+import { BOOKING_TYPES, mapUrl, newId, shortDate, tripDays, upsert, weekday } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
-function BookingSheet({ item, onSave, onDelete, onClose }) {
+function BookingSheet({ item, days, onSave, onDelete, onClose }) {
   const c = useTheme();
-  const [form, setForm] = useState({ type: 'flight', title: '', code: '', when: '', address: '', ...item });
+  const [form, setForm] = useState({ type: 'flight', title: '', code: '', when: '', address: '', day: '', ...item });
   const [error, setError] = useState(null);
+  const [pasted, setPasted] = useState(null); // null while the paste box is closed
+  const [filled, setFilled] = useState(false);
+  const fill = () => {
+    if (!pasted.trim()) return setError('Paste the confirmation text first.');
+    setForm((f) => ({ ...f, ...parseBooking(pasted, days) }));
+    setPasted(null);
+    setFilled(true);
+    setError(null);
+  };
   const field = (key) => ({ value: form[key], onChangeText: (value) => setForm((f) => ({ ...f, [key]: value })) });
   const save = () => {
     if (!form.title.trim()) return setError('Give the booking a name.');
@@ -16,9 +26,20 @@ function BookingSheet({ item, onSave, onDelete, onClose }) {
 
   return (
     <Sheet title={item.id ? 'Edit booking' : 'Add booking'} onClose={onClose}>
+      {!item.id && pasted === null && <Button soft icon="clipboard-outline" title="Paste a confirmation" onPress={() => setPasted('')} />}
+      {pasted !== null && (
+        <>
+          <Input label="Confirmation text" placeholder="Paste the email or message here" value={pasted} onChangeText={setPasted} multiline />
+          <Button title="Fill in the details" onPress={fill} />
+        </>
+      )}
+      {filled && <T color={c.accent}>Filled in from your text. Check each field before saving.</T>}
       <Chips options={BOOKING_TYPES} value={form.type} onChange={(type) => setForm((f) => ({ ...f, type }))} />
       <Input label="Name" placeholder="Flight to Rome" {...field('title')} />
       <Input label="Confirmation code or flight number" placeholder="Optional" autoCapitalize="characters" autoCorrect={false} {...field('code')} />
+      <T variant="label" muted>Day (shows it in travel day mode)</T>
+      <Chips options={[{ id: '', label: 'Any' }, ...days.map((d) => ({ id: d, label: `${weekday(d)} ${shortDate(d)}` }))]}
+        value={form.day} onChange={(day) => setForm((f) => ({ ...f, day }))} />
       <Input label="When" placeholder="15 Jun, 08:40" {...field('when')} />
       <Input label="Address" placeholder="Optional" {...field('address')} />
       {error && <T color={c.danger}>{error}</T>}
@@ -61,6 +82,7 @@ export default function Bookings({ trip, update, remove }) {
       {editing && (
         <BookingSheet
           item={editing}
+          days={tripDays(trip)}
           onClose={() => setEditing(null)}
           onSave={(item) => { update((t) => ({ ...t, bookings: upsert(t.bookings, item) })); setEditing(null); }}
           onDelete={() => {

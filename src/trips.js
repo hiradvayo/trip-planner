@@ -127,6 +127,8 @@ export const normalize = (trip) => ({
   activities: [],
   packing: [],
   bookings: [],
+  people: [],
+  journal: [],
   remind: false,
   ...trip,
   expenses: (trip.expenses || []).map((e) => ({ type: 'other', ...e })),
@@ -172,6 +174,9 @@ export function readBackup(text) {
   const valid = (t) =>
     t && typeof t.id === 'string' && typeof t.destination === 'string' && t.destination &&
     isDate(t.start) && isDate(t.end) && !tripError(t) &&
+    (t.people === undefined || (Array.isArray(t.people) && t.people.every((p) => typeof p === 'string'))) &&
+    (t.journal === undefined || (Array.isArray(t.journal) && t.journal.every((j) => isDate(j?.id) && typeof j.note === 'string' &&
+      Array.isArray(j.photos) && j.photos.every((p) => /^[a-z0-9]+\.[a-z]+$/.test(p))))) &&
     ['activities', 'expenses', 'packing', 'bookings'].every(
       (key) => t[key] === undefined || (Array.isArray(t[key]) && t[key].every((x) => x && typeof x.id === 'string'))) &&
     (t.activities || []).every((a) => isDate(a.day));
@@ -196,4 +201,126 @@ export function reminderPlan(trips, now = new Date(), limit = 60) {
     }
   }
   return list.filter((r) => r.date > now).sort((a, b) => a.date - b.date).slice(0, limit);
+}
+
+const minutes = (time) => +time.slice(0, 2) * 60 + +time.slice(3);
+
+export function waitLabel(mins) {
+  if (mins <= 0) return 'Now';
+  const hours = Math.floor(mins / 60);
+  const rest = mins % 60;
+  return `In ${hours ? `${hours} h${rest ? ' ' : ''}` : ''}${rest ? `${rest} min` : ''}`;
+}
+
+// What matters on one day. `clock` is 'HH:MM' for the real today, or null for a preview.
+export function dayPlan(trip, day, clock) {
+  const all = activitiesOn(trip, day);
+  const timed = all.filter((a) => a.time);
+  const next = timed.find((a) => !clock || a.time >= clock) || null;
+  const started = clock ? timed.filter((a) => a.time < clock) : [];
+  const current = started[started.length - 1] || null;
+  return {
+    next,
+    wait: next && clock ? waitLabel(minutes(next.time) - minutes(clock)) : null,
+    current,
+    earlier: started.slice(0, -1),
+    later: timed.filter((a) => a !== next && !started.includes(a)),
+    anytime: all.filter((a) => !a.time),
+  };
+}
+
+// Bookings to have at hand: that day's, hotels, and any without a date.
+export const bookingsFor = (trip, day) =>
+  trip.bookings.filter((b) => !b.day || b.day === day || b.type === 'hotel');
+
+// Who owes whom. Only expenses with a payer are split; whole cents, so nothing gets lost.
+export function balances(trip) {
+  const total = Object.fromEntries(trip.people.map((p) => [p, 0]));
+  for (const e of trip.expenses) {
+    if (!(e.paidBy in total)) continue;
+    const among = (e.sharedBy || []).filter((p) => p in total);
+    if (!among.length) continue;
+    total[e.paidBy] += e.cents;
+    const share = Math.floor(e.cents / among.length);
+    let extra = e.cents - share * among.length;
+    for (const p of among) total[p] -= share + (extra-- > 0 ? 1 : 0);
+  }
+  return total;
+}
+
+export function settlements(trip) {
+  const all = Object.entries(balances(trip));
+  const owes = all.filter(([, v]) => v < 0).map(([name, v]) => ({ name, cents: -v })).sort((a, b) => b.cents - a.cents);
+  const owed = all.filter(([, v]) => v > 0).map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents);
+  const result = [];
+  let i = 0;
+  let j = 0;
+  while (i < owes.length && j < owed.length) {
+    const cents = Math.min(owes[i].cents, owed[j].cents);
+    result.push({ from: owes[i].name, to: owed[j].name, cents });
+    owes[i].cents -= cents;
+    owed[j].cents -= cents;
+    if (!owes[i].cents) i++;
+    if (!owed[j].cents) j++;
+  }
+  return result;
+}
+
+export const personInUse = (trip, name) =>
+  trip.expenses.some((e) => e.paidBy === name || (e.sharedBy || []).includes(name));
+
+// Things worth a second look before or during a trip.
+export function checkTrip(trip, now = today()) {
+  if (trip.end < now) return [];
+  const found = [];
+  const days = tripDays(trip);
+  const planned = trip.activities.length > 0;
+  for (const day of days) {
+    if (day < now) continue;
+    const items = activitiesOn(trip, day);
+    const label = `${weekday(day)} ${shortDate(day)}`;
+    if (day < trip.start || day > trip.end) found.push(`${label}: plans fall outside your trip dates.`);
+    else if (planned && !items.length) found.push(`${label}: nothing planned yet.`);
+    if (items.length > 6) found.push(`${label}: ${items.length} plans is a very full day.`);
+    const timed = items.filter((a) => a.time);
+    for (let i = 1; i < timed.length; i++) {
+      if (minutes(timed[i].time) - minutes(timed[i - 1].time) < 30) {
+        found.push(`${label}: "${timed[i - 1].name}" and "${timed[i].name}" are less than 30 minutes apart.`);
+      }
+    }
+  }
+  if (trip.end > trip.start && planned && !trip.bookings.some((b) => b.type === 'hotel')) found.push('No place to stay saved in Bookings.');
+  if (passportWarning(trip)) found.push(passportWarning(trip));
+  if (trip.budget > 0 && budgetSummary(trip).left < 0) found.push('You are over budget.');
+  const unpacked = trip.packing.filter((i) => !i.done).length;
+  if (unpacked && daysBetween(now, trip.start) >= 0 && daysBetween(now, trip.start) <= 2) {
+    found.push(`${unpacked} ${unpacked === 1 ? 'item is' : 'items are'} still to pack.`);
+  }
+  return found;
+}
+
+// Many countries want a passport to stay valid for months after you leave.
+export function passportWarning(trip) {
+  if (!trip.passport || !parseDate(trip.passport)) return null;
+  if (trip.passport < trip.end) return 'Your passport expires before the trip ends.';
+  if (daysBetween(trip.end, trip.passport) < 183) return 'Your passport expires within 6 months of the trip. Check the entry rules.';
+  return null;
+}
+
+export function convert(amount, rate) {
+  const a = parseMoney(amount);
+  const r = Number(String(rate).trim().replace(',', '.'));
+  return a === null || !(r > 0) ? null : Math.round(a * r);
+}
+
+export const usedPhotos = (trips) => new Set(trips.flatMap((t) => t.journal.flatMap((j) => j.photos)));
+
+export function recapText(trip) {
+  const spent = budgetSummary(trip).spent;
+  const lines = [`${trip.destination} · ${dateRange(trip.start, trip.end)}`,
+    `${daysBetween(trip.start, trip.end) + 1} days · ${trip.activities.length} plans${spent ? ` · ${formatMoney(spent, trip.currency)} spent` : ''}`];
+  for (const entry of [...trip.journal].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (entry.note) lines.push('', `${weekday(entry.id)} ${shortDate(entry.id)}`, entry.note);
+  }
+  return lines.join('\n');
 }

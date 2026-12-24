@@ -80,3 +80,69 @@ test('reminders', () => {
   assert.equal(t.reminderPlan([x], new Date(2027, 5, 1)).length, 0);
   assert.equal(t.reminderPlan([{ ...x, remind: false }], new Date(2027, 0, 1)).length, 0);
 });
+
+test('travel day plan', () => {
+  const x = trip();
+  const day = '2027-02-28';
+  x.activities = ['09:00', '12:00', '15:30', ''].map((time, i) => ({ id: `${i}`, day, time, name: `a${i}` }));
+  const names = (list) => list.map((a) => a.name);
+  const noon = t.dayPlan(x, day, '12:30');
+  assert.equal(noon.next.name, 'a2');
+  assert.equal(noon.wait, 'In 3 h');
+  assert.equal(noon.current.name, 'a1');
+  assert.deepEqual([names(noon.earlier), names(noon.later), names(noon.anytime)], [['a0'], [], ['a3']]);
+  assert.equal(t.dayPlan(x, day, '12:00').wait, 'Now');
+  assert.equal(t.dayPlan(x, day, '23:00').next, null);
+  const preview = t.dayPlan(x, day, null);
+  assert.deepEqual([preview.next.name, preview.wait, names(preview.later)], ['a0', null, ['a1', 'a2']]);
+  assert.equal(t.waitLabel(25), 'In 25 min');
+  assert.equal(t.waitLabel(130), 'In 2 h 10 min');
+});
+
+test('bookings for a day', () => {
+  const x = trip();
+  x.bookings = [{ id: 'f', type: 'flight', day: '2027-02-27' }, { id: 'h', type: 'hotel', day: '2027-02-27' }, { id: 'o', type: 'other' }];
+  assert.deepEqual(t.bookingsFor(x, '2027-02-28').map((b) => b.id), ['h', 'o']);
+});
+
+test('splitting costs', () => {
+  const x = trip();
+  x.people = ['Me', 'Ana', 'Ben'];
+  x.expenses = [
+    { id: '1', cents: 1000, paidBy: 'Me', sharedBy: ['Me', 'Ana', 'Ben'] },
+    { id: '2', cents: 300, paidBy: 'Ana', sharedBy: ['Ben'] },
+    { id: '3', cents: 999 },
+  ];
+  assert.deepEqual(t.balances(x), { Me: 666, Ana: -33, Ben: -633 });
+  assert.deepEqual(t.settlements(x), [{ from: 'Ben', to: 'Me', cents: 633 }, { from: 'Ana', to: 'Me', cents: 33 }]);
+  assert.ok(t.personInUse(x, 'Ben'));
+});
+
+test('trip check', () => {
+  const x = trip();
+  assert.deepEqual(t.checkTrip(x, '2027-01-01'), []);
+  x.activities = [{ day: '2027-02-27', time: '10:00', name: 'A' }, { day: '2027-02-27', time: '10:15', name: 'B' }];
+  x.packing = [{ done: false }];
+  const found = t.checkTrip(x, '2027-02-26').join('\n');
+  for (const part of ['less than 30', 'nothing planned', 'place to stay', 'still to pack']) assert.match(found, new RegExp(part));
+  assert.deepEqual(t.checkTrip(x, '2027-04-01'), []);
+});
+
+test('passport and currency', () => {
+  const x = trip();
+  assert.equal(t.passportWarning(x), null);
+  assert.match(t.passportWarning({ ...x, passport: '2027-02-28' }), /before the trip ends/);
+  assert.match(t.passportWarning({ ...x, passport: '2027-05-01' }), /6 months/);
+  assert.equal(t.passportWarning({ ...x, passport: '2030-01-01' }), null);
+  assert.equal(t.convert('10', '1,5'), 1500);
+  assert.equal(t.convert('10', ''), null);
+});
+
+test('journal recap and safe backups', () => {
+  const x = trip();
+  x.journal = [{ id: '2027-02-28', note: 'Best gelato', photos: ['abc123.jpg'] }];
+  assert.match(t.recapText(x), /Sun 28 Feb\nBest gelato/);
+  assert.deepEqual([...t.usedPhotos([x])], ['abc123.jpg']);
+  assert.equal(t.readBackup(t.makeBackup([x])).length, 1);
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...x, journal: [{ id: '2027-02-28', note: '', photos: ['../x.jpg'] }] }])));
+});
