@@ -2,6 +2,10 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.9 – 27 December 2026
+
+- Persian sight descriptions now come from the article about the right place
+
 ## 1.0.8 – 27 December 2026
 
 - Added Persian, with a right-to-left layout

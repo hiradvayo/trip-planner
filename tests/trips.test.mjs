@@ -272,3 +272,11 @@ test('place text is tidied', async () => {
   ] } }, 'en');
   assert.deepEqual(found.map((f) => f.text), ['The Colosseum is old (r. 69 AD).']);
 });
+
+test('Persian text comes from the matching article', async () => {
+  const wiki = await import('../src/wiki.js');
+  const english = [{ title: 'Colosseum', text: 'a', lang: 'en' }, { title: 'No twin', text: 'b', lang: 'en' }];
+  const links = { query: { pages: [{ title: 'Colosseum', langlinks: [{ lang: 'fa', title: 'کولوسئوم' }] }, { title: 'No twin' }] } };
+  const persian = { query: { pages: [{ title: 'کولوسئوم', extract: 'متن' }] } };
+  assert.deepEqual(wiki.swapForPersian(english, links, persian).map((i) => [i.title, i.lang]), [['کولوسئوم', 'fa'], ['No twin', 'en']]);
+});

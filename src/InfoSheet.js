@@ -21,8 +21,8 @@ export default function InfoSheet({ activity, destination, onSave, onClose }) {
       if (save) choose(found[0]);
       setOthers(found);
       setStatus('ready');
-    } catch {
-      setStatus('offline');
+    } catch (e) {
+      setStatus(e.message.includes('429') ? 'busy' : 'offline');
     }
   }
   const choose = (next) => {
@@ -39,9 +39,9 @@ export default function InfoSheet({ activity, destination, onSave, onClose }) {
     <Sheet title={tr("About this place")} onClose={onClose}>
       {status === 'loading' && <ActivityIndicator color={c.accent} />}
       {status === 'none' && <T muted>{tr("Nothing was found. Try writing the name of the place more exactly.")}</T>}
-      {status === 'offline' && (
+      {(status === 'offline' || status === 'busy') && (
         <>
-          <T muted>{tr("Could not reach Wikipedia. Check your connection.")}</T>
+          <T muted>{status === 'busy' ? tr('Wikipedia is busy. Try again in a minute.') : tr('Could not reach Wikipedia. Check your connection.')}</T>
           <Button soft title={tr("Try again")} onPress={() => load(!info)} />
         </>
       )}

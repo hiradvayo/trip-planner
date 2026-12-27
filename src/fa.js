@@ -148,6 +148,7 @@ export const FA = {
   'Nothing was found. Try writing the name of the place more exactly.': 'چیزی پیدا نشد. نام مکان را دقیق‌تر بنویسید.',
   'Could not reach Wikipedia. Check your connection.': 'به ویکی‌پدیا دسترسی نشد. اینترنت را بررسی کنید.',
   'Try again': 'تلاش دوباره',
+  'Wikipedia is busy. Try again in a minute.': 'ویکی‌پدیا شلوغ است. یک دقیقهٔ دیگر دوباره امتحان کنید.',
   'Read more on Wikipedia': 'ادامه در ویکی‌پدیا',
   'Text from Wikipedia, CC BY-SA': 'متن از ویکی‌پدیا، با مجوز CC BY-SA',
   'Not the right place?': 'مکان درست نیست؟',
