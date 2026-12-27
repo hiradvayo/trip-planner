@@ -4,6 +4,11 @@ name: Build
 on:
   push:
     branches: [main, master]
+    # Changing only the documentation does not need a new release.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 jobs:

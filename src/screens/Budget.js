@@ -99,8 +99,11 @@ export default function Budget({ trip, update, remove }) {
               <View style={[ui.badge, { backgroundColor: c.soft }]}>
                 <Icon name={(EXPENSE_TYPES.find((t) => t.id === e.type) || EXPENSE_TYPES[4]).icon} size={19} color={c.accent} />
               </View>
-              <T variant="strong" style={ui.grow} numberOfLines={1}>{e.name}</T>
-              <T variant="strong">{money(e.cents)}</T>
+              {/* A long amount (toman, rial) goes under the name so the name stays readable. */}
+              <View style={[ui.grow, money(e.cents).length <= 12 && ui.row]}>
+                <T variant="strong" style={money(e.cents).length <= 12 && ui.grow} numberOfLines={1}>{e.name}</T>
+                <T variant="strong">{money(e.cents)}</T>
+              </View>
             </Card>
           </Press>
         ))}

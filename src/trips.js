@@ -1,6 +1,8 @@
 // Plain data rules for the app. No React here, so it can be tested with `npm test`.
 export const MAX_DAYS = 60;
-export const CURRENCIES = ['$', '€', '£', 'CHF', '¥'];
+export const CURRENCIES = ['$', '€', '£', 'CHF', '¥', 'Toman', 'Rial'];
+// These are written after the number.
+const AFTER_AMOUNT = ['Toman', 'Rial'];
 export const COVERS = ['#0F766E', '#1D4ED8', '#7C3AED', '#BE185D', '#C2410C', '#334155'];
 export const ACTIVITY_TYPES = [
   { id: 'sight', label: 'Sight', icon: 'camera' },
@@ -98,14 +100,16 @@ export function parseTime(text) {
 // Money is stored in whole cents so that sums stay exact.
 export function parseMoney(text) {
   const clean = text.trim().replace(',', '.');
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(clean)) return null;
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(clean)) return null;
   return Math.round(Number(clean) * 100);
 }
 
 export function formatMoney(cents, currency = '') {
   const [whole, part] = (Math.abs(cents) / 100).toFixed(2).split('.');
   const number = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (part === '00' ? '' : `.${part}`);
-  return `${cents < 0 ? '-' : ''}${currency}${currency.length > 1 ? ' ' : ''}${number}`;
+  const sign = cents < 0 ? '-' : '';
+  if (AFTER_AMOUNT.includes(currency)) return `${sign}${number} ${currency}`;
+  return `${sign}${currency}${currency.length > 1 ? ' ' : ''}${number}`;
 }
 
 export function budgetSummary(trip) {

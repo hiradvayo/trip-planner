@@ -174,3 +174,11 @@ test('damaged backups are refused', () => {
     assert.throws(() => t.readBackup(t.makeBackup([{ ...trip(), ...bad }])), JSON.stringify(bad));
   }
 });
+
+test('toman and rial, with their large amounts', () => {
+  assert.ok(['Toman', 'Rial'].every((c) => t.CURRENCIES.includes(c)));
+  assert.equal(t.formatMoney(150000000000, 'Toman'), '1,500,000,000 Toman');
+  assert.equal(t.formatMoney(-500, 'Rial'), '-5 Rial');
+  assert.equal(t.parseMoney('25000000000'), 2500000000000);
+  assert.equal(t.parseMoney('1000000000000'), null);
+});

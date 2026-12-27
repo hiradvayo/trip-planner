@@ -1,0 +1,38 @@
+name: Report a problem
+description: Something in the app does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please do not post booking codes, passport details or your backup file. Issues are public.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      placeholder: I tapped Save, but…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Open a trip
+        2. Tap …
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app do you use?
+      options:
+        - Android app (APK)
+        - Web app on a phone or tablet
+        - Web app on a computer
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device or browser
+      placeholder: Pixel 8, or Safari on an iPhone 15
