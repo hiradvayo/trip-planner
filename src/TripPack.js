@@ -3,7 +3,7 @@ import { digits, getLanguage, toLatinDigits, tr } from './i18n';
 import { Linking, View } from 'react-native';
 import { COUNTRIES, PHRASES } from './guide';
 import { useTheme } from './theme';
-import { convert, formatMoney, parseDate, passportWarning } from './trips';
+import { convert, formatMoney, passportWarning, readDate } from './trips';
 import { Card, Chips, Input, Press, Sheet, T, ui } from './ui';
 
 const options = (list) => list.map((id) => ({ id, label: tr(id) }));
@@ -21,8 +21,8 @@ export default function TripPack({ trip, update, onClose }) {
 
   return (
     <Sheet title={tr("Trip pack")} onClose={onClose}>
-      <Input label={tr("Passport expiry (YYYY-MM-DD)")} placeholder="2030-05-31" value={trip.passport || ''} onChangeText={(passport) => set({ passport: toLatinDigits(passport) })} />
-      {!!trip.passport && !parseDate(trip.passport) && <T muted>{tr("Write the full date, such as 2030-05-31.")}</T>}
+      <Input label={tr("Passport expiry (YYYY-MM-DD)")} placeholder={getLanguage() === 'fa' ? '1409/03/10' : '2030-05-31'} value={trip.passport || ''} onChangeText={(passport) => set({ passport: toLatinDigits(passport) })} />
+      {!!trip.passport && !readDate(trip.passport) && <T muted>{tr("Write the full date, such as 2030-05-31.")}</T>}
       {warning && <T color={c.danger}>{warning}</T>}
       <T muted>{tr("Also check visa and entry rules on your government's travel pages.")}</T>
 

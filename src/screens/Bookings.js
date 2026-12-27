@@ -3,7 +3,7 @@ import { toLatinDigits, tr, translated } from '../i18n';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { parseBooking } from '../paste';
 import { useTheme } from '../theme';
-import { BOOKING_TYPES, mapUrl, newId, shortDate, tripDays, upsert, weekday } from '../trips';
+import { BOOKING_TYPES, mapUrl, newId, shortDate, tripDays, upsert, weekday, whenLabel } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
 function BookingSheet({ item, days, onSave, onDelete, onClose }) {
@@ -67,7 +67,7 @@ export default function Bookings({ trip, update, remove }) {
                 <View style={[ui.badge, { backgroundColor: c.soft }]}><Icon name={type.icon} size={19} color={c.accent} /></View>
                 <View style={ui.grow}>
                   <T variant="strong">{b.title}</T>
-                  {!!b.when && <T muted>{b.when}</T>}
+                  {!!b.when && <T muted>{whenLabel(b.when)}</T>}
                   {!!b.code && <T variant="strong" color={c.accent} selectable>{b.code}</T>}
                   {!!b.address && <T muted>{b.address}</T>}
                 </View>

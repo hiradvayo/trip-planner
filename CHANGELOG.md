@@ -2,6 +2,11 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.10 – 27 December 2026
+
+- Persian mode now uses the Shamsi calendar, in the date picker and everywhere a date appears
+- Passport dates can be typed in Shamsi, and pasted Shamsi dates are read
+
 ## 1.0.9 – 27 December 2026
 
 - Persian sight descriptions now come from the article about the right place

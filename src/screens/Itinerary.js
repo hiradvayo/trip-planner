@@ -6,7 +6,7 @@ import InfoSheet from '../InfoSheet';
 import MenuSheet from '../MenuSheet';
 import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
-import { ACTIVITY_TYPES, activitiesOn, formatTimeInput, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
+import { ACTIVITY_TYPES, activitiesOn, dateParts, formatTimeInput, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
 function ActivitySheet({ item, onSave, onDelete, onClose }) {
@@ -93,7 +93,7 @@ export default function Itinerary({ trip, update, remove }) {
               <Press key={d} accessibilityLabel={tr('Day {n}', { n: d })} aria-selected={on} onPress={() => setSelected(d)}
                 style={{ width: 62, paddingVertical: 10, borderRadius: 16, alignItems: 'center', backgroundColor: on ? c.accent : c.card }}>
                 <T variant="label" color={on ? c.onAccent : c.muted}>{weekday(d)}</T>
-                <T variant="heading" color={on ? c.onAccent : c.text}>{digits(+d.slice(8))}</T>
+                <T variant="heading" color={on ? c.onAccent : c.text}>{digits(dateParts(d).day)}</T>
                 <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: activitiesOn(trip, d).length ? (on ? c.onAccent : c.accent) : 'transparent' }} />
               </Press>
             );

@@ -68,7 +68,7 @@ Tap the **ⓘ** button on a **Sight** activity to read a few lines about the pla
 
 ## Language
 
-Tap **فارسی** on the first screen to use the app in Persian, with a right-to-left layout. Tap **English** to switch back. Dates use the same calendar in both languages, with Persian month names.
+Tap **فارسی** on the first screen to use the app in Persian, with a right-to-left layout. Tap **English** to switch back. In Persian, dates and the date picker use the **Shamsi** calendar. Your trips are saved the same way in both languages, so you can switch at any time.
 
 ## Trip check
 
@@ -123,7 +123,7 @@ Your bookings show up in [travel day](#travel-day). Choose a day for a booking t
 
 Tap **Trip pack** at the top of a trip for:
 
-- **Passport check:** warns you if your passport expires before the trip ends or within 6 months after it.
+- **Passport check:** warns you if your passport expires before the trip ends or within 6 months after it. Type the date as Gregorian (2030-05-31) or Shamsi (1409/03/10).
 - **Emergency numbers** for 18 countries.
 - **Useful phrases** in Italian, French, Spanish, German and Japanese.
 - **Currency converter:** enter today's rate once, and it works without internet.

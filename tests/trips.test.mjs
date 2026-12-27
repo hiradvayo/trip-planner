@@ -250,14 +250,20 @@ test('Persian dates, numbers and typing', async () => {
   const { setLanguage, tr } = await import('../src/i18n.js');
   setLanguage('fa');
   try {
-    assert.equal(t.shortDate('2027-01-08'), '۸ ژانویه');
+    assert.equal(t.shortDate('2027-01-08'), '۱۸ دی');
     assert.equal(t.formatMoney(185000000000, 'Toman'), '۱,۸۵۰,۰۰۰,۰۰۰ تومان');
     assert.equal(t.parseMoney('۱۲۳۴٫۵'), 123450);
     assert.equal(t.parseMoney('۱٬۵۰۰'), 150000);
     assert.equal(t.formatTimeInput('۱۴۳۰'), '14:30');
     assert.equal(t.tripStatus(trip(), '2027-02-26').label, 'فردا');
     assert.equal(tr('Open {name}', { name: 'Rome' }), 'باز کردن \u2068Rome\u2069');
-    assert.equal(t.monthGrid(2027, 0, 6)[6], '2027-01-01'); // a Friday is the last column of a Saturday-first week
+    assert.equal(t.dateRange('2027-03-19', '2027-03-23'), '۲۸ اسفند – ۳ فروردین ۱۴۰۶');
+    const dey = t.monthGrid(1405, 9, 6); // Dey 1405 starts on Tuesday 22 December 2026
+    assert.equal(dey[3], '2026-12-22');
+    assert.equal(dey.filter(Boolean).length, 30);
+    assert.deepEqual(t.shiftMonth({ year: 1405, month: 11 }, 1), { year: 1406, month: 0 });
+    assert.equal(t.whenLabel('2027-01-08 14:00'), '۱۸ دی ۱۴۰۵، ۱۴:۰۰');
+    assert.equal(t.whenLabel('tomorrow morning'), 'tomorrow morning');
   } finally {
     setLanguage('en');
   }
@@ -279,4 +285,17 @@ test('Persian text comes from the matching article', async () => {
   const links = { query: { pages: [{ title: 'Colosseum', langlinks: [{ lang: 'fa', title: 'کولوسئوم' }] }, { title: 'No twin' }] } };
   const persian = { query: { pages: [{ title: 'کولوسئوم', extract: 'متن' }] } };
   assert.deepEqual(wiki.swapForPersian(english, links, persian).map((i) => [i.title, i.lang]), [['کولوسئوم', 'fa'], ['No twin', 'en']]);
+});
+
+test('typed Shamsi dates', async () => {
+  const { findDate } = await import('../src/paste.js');
+  assert.equal(t.readDate('1409/3/10'), '2030-05-31');
+  assert.equal(t.readDate('۱۴۰۹-۰۳-۱۰'), '2030-05-31');
+  assert.equal(t.readDate('2030-05-31'), '2030-05-31');
+  assert.equal(t.readDate('1404/12/30'), null);
+  assert.equal(t.readDate('31/05/2030'), null);
+  assert.match(t.passportWarning({ ...trip(), passport: '1405/12/01' }), /before the trip ends/);
+  assert.equal(findDate('تاریخ 1405/10/18 ساعت 14:00'), '2027-01-08');
+  assert.equal(findDate('18 دی 1405'), '2027-01-08');
+  assert.equal(t.whenLabel('2027-01-08 14:00'), '2027-01-08 14:00');
 });

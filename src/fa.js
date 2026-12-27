@@ -237,7 +237,7 @@ export const FA = {
   'Day (shows it in travel day mode)': 'روز (در حالت روز سفر نشان داده می‌شود)',
   'Any': 'هر روز',
   'When': 'زمان',
-  '15 Jun, 08:40': '۱۵ ژوئن، ۰۸:۴۰',
+  '15 Jun, 08:40': '۲۵ خرداد، ۰۸:۴۰',
   'Address': 'نشانی',
   'Save booking': 'ذخیرهٔ رزرو',
   'Delete booking': 'حذف رزرو',
@@ -285,8 +285,8 @@ export const FA = {
 
   // trip pack
   'Trip pack': 'بستهٔ سفر',
-  'Passport expiry (YYYY-MM-DD)': 'پایان اعتبار گذرنامه (میلادی: YYYY-MM-DD)',
-  'Write the full date, such as 2030-05-31.': 'تاریخ کامل را بنویسید، مثلاً 2030-05-31.',
+  'Passport expiry (YYYY-MM-DD)': 'پایان اعتبار گذرنامه (شمسی یا میلادی)',
+  'Write the full date, such as 2030-05-31.': 'تاریخ کامل را بنویسید، مثلاً 1409/03/10.',
   "Also check visa and entry rules on your government's travel pages.": 'مقررات ویزا و ورود را هم از منابع رسمی کشور خود بررسی کنید.',
   'Emergency numbers': 'شماره‌های اضطراری',
   'Call {number}': 'تماس با {number}',

@@ -2,20 +2,14 @@ import { useState } from 'react';
 import { digits, isRTL, tr } from './i18n';
 import { View } from 'react-native';
 import { useTheme } from './theme';
-import { dayState, monthGrid, monthName, shortDate, today } from './trips';
+import { dateParts, dayState, monthGrid, monthName, shiftMonth, shortDate, today } from './trips';
 import { IconButton, Press, T, ui } from './ui';
 
 // First tap picks the start, second tap the end.
 export default function Calendar({ start, end, onChange }) {
   const c = useTheme();
-  const [view, setView] = useState(() => {
-    const iso = start || today();
-    return { year: +iso.slice(0, 4), month: +iso.slice(5, 7) - 1 };
-  });
-  const move = (step) => {
-    const d = new Date(Date.UTC(view.year, view.month + step, 1));
-    setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
-  };
+  const [view, setView] = useState(() => dateParts(start || today()));
+  const move = (step) => setView((shown) => shiftMonth(shown, step));
   const pick = (day) => (!start || end || day < start ? onChange(day, '') : onChange(start, day));
 
   return (
@@ -36,9 +30,9 @@ export default function Calendar({ start, end, onChange }) {
           if (!day) return <View key={`empty${i}`} style={{ width: '14.28%' }} />;
           const { edge, inside } = dayState(day, start, end);
           return (
-            <Press key={day} accessibilityLabel={day} aria-selected={edge || inside} onPress={() => pick(day)} style={{ width: '14.28%', height: 40, padding: 2 }}>
+            <Press key={day} accessibilityLabel={shortDate(day)} aria-selected={edge || inside} onPress={() => pick(day)} style={{ width: '14.28%', height: 40, padding: 2 }}>
               <View style={{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: edge ? c.accent : inside ? c.soft : 'transparent' }}>
-                <T color={edge ? c.onAccent : day === today() ? c.accent : c.text} style={day === today() && { fontWeight: '800' }}>{digits(+day.slice(8))}</T>
+                <T color={edge ? c.onAccent : day === today() ? c.accent : c.text} style={day === today() && { fontWeight: '800' }}>{digits(dateParts(day).day)}</T>
               </View>
             </Press>
           );

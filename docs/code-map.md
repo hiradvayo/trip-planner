@@ -32,6 +32,7 @@ Which file to open for each part of the app.
 | Rules for dates, money, checks, sharing text and backups | [src/trips.js](../src/trips.js) |
 | Reads a pasted booking confirmation | [src/paste.js](../src/paste.js) |
 | Emergency numbers and phrases | [src/guide.js](../src/guide.js) |
+| Shamsi calendar | [src/jalali.js](../src/jalali.js) |
 | Language, Persian digits | [src/i18n.js](../src/i18n.js), [src/fa.js](../src/fa.js) |
 | Wikipedia lookup | [src/wiki.js](../src/wiki.js) |
 | Saving, picking and sharing files | [src/files.js](../src/files.js), [src/files.web.js](../src/files.web.js) |

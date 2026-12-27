@@ -1,4 +1,7 @@
 // Reads the useful details out of a pasted confirmation. Runs on the phone; the user checks the result.
+import { fromShamsi } from './jalali.js';
+
+const SHAMSI = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
 
@@ -10,6 +13,11 @@ const iso = (year, month, day) => {
 // Returns the first date in the text as YYYY-MM-DD, or null.
 export function findDate(text) {
   let m;
+  // Shamsi dates, as numbers (1405/10/18) or with the month's name (18 دی 1405).
+  if ((m = /\b(1[34]\d\d)[-/](\d{1,2})[-/](\d{1,2})\b/.exec(text))) return fromShamsi(+m[1], +m[2], +m[3]);
+  if ((m = new RegExp(`(\\d{1,2}) (${SHAMSI.join('|')}) (1[34]\\d\\d)`).exec(text))) {
+    return fromShamsi(+m[3], SHAMSI.indexOf(m[2]) + 1, +m[1]);
+  }
   if ((m = /\b(20\d\d)-(\d\d)-(\d\d)\b/.exec(text))) return iso(m[1], +m[2], m[3]);
   if ((m = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? ${MONTH},? (20\\d\\d)`, 'i').exec(text))) {
     return iso(m[3], MONTHS.indexOf(m[2].toLowerCase()) + 1, m[1]);

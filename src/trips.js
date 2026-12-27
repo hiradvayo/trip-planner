@@ -1,5 +1,6 @@
 // Plain data rules for the app. No React here, so it can be tested with `npm test`.
 import { digits, getLanguage, toLatinDigits, tr } from './i18n.js';
+import { fromShamsi, monthLength, toShamsi } from './jalali.js';
 
 export const MAX_DAYS = 60;
 export const CURRENCIES = ['$', '€', '£', 'CHF', '¥', 'Toman', 'Rial'];
@@ -25,8 +26,8 @@ export const SUGGESTIONS = ['Passport', 'Phone charger', 'Toothbrush', 'Medicati
 const DAY_MS = 86400000;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-// The same (Gregorian) calendar, named in Persian.
-const FA_MONTHS = ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'];
+// In Persian the app shows the Shamsi calendar. Trips are still stored as ISO dates.
+const SHAMSI_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 const FA_WEEKDAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
 const persian = () => getLanguage() === 'fa';
 
@@ -45,22 +46,56 @@ export function today(now = new Date()) {
 }
 
 export const daysBetween = (from, to) => Math.round((parseDate(to) - parseDate(from)) / DAY_MS);
-export const monthName = (month) => (persian() ? FA_MONTHS : MONTHS)[month];
+// Year, month (0-11) and day in the calendar the app is showing.
+export function dateParts(iso) {
+  if (persian()) {
+    const { year, month, day } = toShamsi(iso);
+    return { year, month: month - 1, day };
+  }
+  const date = parseDate(iso);
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth(), day: date.getUTCDate() };
+}
+
+export function shiftMonth({ year, month }, step) {
+  const total = year * 12 + month + step;
+  return { year: Math.floor(total / 12), month: ((total % 12) + 12) % 12 };
+}
+
+export const monthName = (month) => (persian() ? SHAMSI_MONTHS : MONTHS)[month];
 export const weekday = (iso) => (persian() ? FA_WEEKDAYS : WEEKDAYS)[parseDate(iso).getUTCDay()];
 export const shortDate = (iso) => {
-  const month = monthName(+iso.slice(5, 7) - 1);
-  return `${digits(parseDate(iso).getUTCDate())} ${persian() ? month : month.slice(0, 3)}`;
+  const { month, day } = dateParts(iso);
+  const name = monthName(month);
+  return `${digits(day)} ${persian() ? name : name.slice(0, 3)}`;
 };
 export const dateRange = (start, end) =>
   start === end
-    ? `${shortDate(start)} ${digits(start.slice(0, 4))}`
-    : `${shortDate(start)} – ${shortDate(end)} ${digits(end.slice(0, 4))}`;
+    ? `${shortDate(start)} ${digits(dateParts(start).year)}`
+    : `${shortDate(start)} – ${shortDate(end)} ${digits(dateParts(end).year)}`;
+
+// A booking "when" filled in from a pasted date is shown in the app's calendar; typed text is left alone.
+export function whenLabel(text) {
+  const match = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?$/.exec(text || '');
+  if (!match || !persian() || !parseDate(match[1])) return text;
+  return `${shortDate(match[1])} ${digits(dateParts(match[1]).year)}${match[2] ? `، ${digits(match[2])}` : ''}`;
+}
+
+// A date typed by hand, Gregorian or Shamsi (the year tells which), as an ISO date.
+export function readDate(text) {
+  const match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(toLatinDigits(text || '').trim());
+  if (!match) return null;
+  const [year, month, day] = [+match[1], +match[2], +match[3]];
+  if (year < 1700) return year >= 1200 ? fromShamsi(year, month, day) : null;
+  const iso = `${match[1]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return parseDate(iso) ? iso : null;
+}
 
 // Cells for a month grid starting on firstDay (1 = Monday, 6 = Saturday); null is an empty cell.
 export function monthGrid(year, month, firstDay = 1) {
-  const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() - firstDay + 7) % 7;
-  const count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const days = Array.from({ length: count }, (_, i) => toIso(new Date(Date.UTC(year, month, i + 1))));
+  const first = persian() ? fromShamsi(year, month + 1, 1) : toIso(new Date(Date.UTC(year, month, 1)));
+  const count = persian() ? monthLength(year, month + 1) : new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const offset = (parseDate(first).getUTCDay() - firstDay + 7) % 7;
+  const days = Array.from({ length: count }, (_, i) => toIso(new Date(+parseDate(first) + i * DAY_MS)));
   return [...Array(offset).fill(null), ...days];
 }
 
@@ -326,9 +361,10 @@ export function checkTrip(trip, now = today()) {
 
 // Many countries want a passport to stay valid for months after you leave.
 export function passportWarning(trip) {
-  if (!trip.passport || !parseDate(trip.passport)) return null;
-  if (trip.passport < trip.end) return tr('Your passport expires before the trip ends.');
-  if (daysBetween(trip.end, trip.passport) < 183) return tr('Your passport expires within 6 months of the trip. Check the entry rules.');
+  const expiry = readDate(trip.passport);
+  if (!expiry) return null;
+  if (expiry < trip.end) return tr('Your passport expires before the trip ends.');
+  if (daysBetween(trip.end, expiry) < 183) return tr('Your passport expires within 6 months of the trip. Check the entry rules.');
   return null;
 }
 

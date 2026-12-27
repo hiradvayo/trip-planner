@@ -4,7 +4,7 @@ import { Linking, Modal, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MenuSheet from '../MenuSheet';
 import { useTheme } from '../theme';
-import { BOOKING_TYPES, bookingsFor, dayPlan, hasMenu, mapUrl, shortDate, today, tripDays, weekday } from '../trips';
+import { BOOKING_TYPES, bookingsFor, dayPlan, hasMenu, mapUrl, shortDate, today, tripDays, weekday, whenLabel } from '../trips';
 import { Button, Card, Icon, IconButton, T, ui } from '../ui';
 
 const clockNow = () => new Date().toTimeString().slice(0, 5);
@@ -107,7 +107,7 @@ export default function TravelDay({ trip, onClose }) {
                     <Icon name={type.icon} size={20} color={c.accent} />
                     <View style={ui.grow}>
                       <T variant="strong">{b.title}</T>
-                      {!!b.when && <T muted>{b.when}</T>}
+                      {!!b.when && <T muted>{whenLabel(b.when)}</T>}
                     </View>
                   </View>
                   {!!b.code && <T variant="title" color={c.accent} selectable>{b.code}</T>}
