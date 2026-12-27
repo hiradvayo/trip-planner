@@ -1,4 +1,6 @@
 // Plain data rules for the app. No React here, so it can be tested with `npm test`.
+import { digits, getLanguage, toLatinDigits, tr } from './i18n.js';
+
 export const MAX_DAYS = 60;
 export const CURRENCIES = ['$', '€', '£', 'CHF', '¥', 'Toman', 'Rial'];
 // These are written after the number.
@@ -23,6 +25,10 @@ export const SUGGESTIONS = ['Passport', 'Phone charger', 'Toothbrush', 'Medicati
 const DAY_MS = 86400000;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// The same (Gregorian) calendar, named in Persian.
+const FA_MONTHS = ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'];
+const FA_WEEKDAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
+const persian = () => getLanguage() === 'fa';
 
 export const toIso = (date) => date.toISOString().slice(0, 10);
 
@@ -39,33 +45,38 @@ export function today(now = new Date()) {
 }
 
 export const daysBetween = (from, to) => Math.round((parseDate(to) - parseDate(from)) / DAY_MS);
-export const monthName = (month) => MONTHS[month];
-export const weekday = (iso) => WEEKDAYS[parseDate(iso).getUTCDay()];
-export const shortDate = (iso) => `${parseDate(iso).getUTCDate()} ${MONTHS[+iso.slice(5, 7) - 1].slice(0, 3)}`;
+export const monthName = (month) => (persian() ? FA_MONTHS : MONTHS)[month];
+export const weekday = (iso) => (persian() ? FA_WEEKDAYS : WEEKDAYS)[parseDate(iso).getUTCDay()];
+export const shortDate = (iso) => {
+  const month = monthName(+iso.slice(5, 7) - 1);
+  return `${digits(parseDate(iso).getUTCDate())} ${persian() ? month : month.slice(0, 3)}`;
+};
 export const dateRange = (start, end) =>
-  start === end ? `${shortDate(start)} ${start.slice(0, 4)}` : `${shortDate(start)} – ${shortDate(end)} ${end.slice(0, 4)}`;
+  start === end
+    ? `${shortDate(start)} ${digits(start.slice(0, 4))}`
+    : `${shortDate(start)} – ${shortDate(end)} ${digits(end.slice(0, 4))}`;
 
-// Cells for a Monday-first month grid; null is an empty cell.
-export function monthGrid(year, month) {
-  const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
+// Cells for a month grid starting on firstDay (1 = Monday, 6 = Saturday); null is an empty cell.
+export function monthGrid(year, month, firstDay = 1) {
+  const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() - firstDay + 7) % 7;
   const count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const days = Array.from({ length: count }, (_, i) => toIso(new Date(Date.UTC(year, month, i + 1))));
   return [...Array(offset).fill(null), ...days];
 }
 
 export function tripError({ destination, start, end }) {
-  if (!destination.trim()) return 'Enter a destination.';
-  if (!start) return 'Pick your dates.';
-  if (daysBetween(start, end || start) < 0) return 'The end date is before the start date.';
-  if (daysBetween(start, end || start) >= MAX_DAYS) return `A trip can be at most ${MAX_DAYS} days.`;
+  if (!destination.trim()) return tr('Enter a destination.');
+  if (!start) return tr('Pick your dates.');
+  if (daysBetween(start, end || start) < 0) return tr('The end date is before the start date.');
+  if (daysBetween(start, end || start) >= MAX_DAYS) return tr('A trip can be at most {days} days.', { days: digits(MAX_DAYS) });
   return null;
 }
 
 export function tripStatus(trip, now = today()) {
-  if (trip.end < now) return { past: true, label: 'Completed' };
-  if (trip.start <= now) return { past: false, label: `Day ${daysBetween(trip.start, now) + 1} of your trip` };
+  if (trip.end < now) return { past: true, label: tr('Completed') };
+  if (trip.start <= now) return { past: false, label: tr('Day {n} of your trip', { n: digits(daysBetween(trip.start, now) + 1) }) };
   const wait = daysBetween(now, trip.start);
-  return { past: false, label: wait === 1 ? 'Tomorrow' : `In ${wait} days` };
+  return { past: false, label: wait === 1 ? tr('Tomorrow') : tr('In {n} days', { n: digits(wait) }) };
 }
 
 export function tripDays(trip) {
@@ -85,21 +96,21 @@ export const activitiesOn = (trip, day) =>
 
 // Adds the colon while typing, so a number keyboard is enough.
 export function formatTimeInput(text) {
-  const digits = text.replace(/\D/g, '').slice(0, 4);
-  return digits.length > 2 ? `${digits.slice(0, -2)}:${digits.slice(-2)}` : digits;
+  const typed = toLatinDigits(text).replace(/\D/g, '').slice(0, 4);
+  return typed.length > 2 ? `${typed.slice(0, -2)}:${typed.slice(-2)}` : typed;
 }
 
 // Returns '' for no time, 'HH:MM' for a valid one, null for a bad one.
 export function parseTime(text) {
   if (!text.trim()) return '';
-  const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
+  const match = /^(\d{1,2}):(\d{2})$/.exec(toLatinDigits(text).trim());
   if (!match || +match[1] > 23 || +match[2] > 59) return null;
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 }
 
 // Money is stored in whole cents so that sums stay exact.
 export function parseMoney(text) {
-  const clean = text.trim().replace(',', '.');
+  const clean = toLatinDigits(text).trim().replace(',', '.');
   if (!/^\d{1,12}(\.\d{1,2})?$/.test(clean)) return null;
   return Math.round(Number(clean) * 100);
 }
@@ -108,8 +119,8 @@ export function formatMoney(cents, currency = '') {
   const [whole, part] = (Math.abs(cents) / 100).toFixed(2).split('.');
   const number = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (part === '00' ? '' : `.${part}`);
   const sign = cents < 0 ? '-' : '';
-  if (AFTER_AMOUNT.includes(currency)) return `${sign}${number} ${currency}`;
-  return `${sign}${currency}${currency.length > 1 ? ' ' : ''}${number}`;
+  if (AFTER_AMOUNT.includes(currency)) return `${sign}${digits(number)} ${tr(currency)}`;
+  return `${sign}${currency}${currency.length > 1 ? ' ' : ''}${digits(number)}`;
 }
 
 export function budgetSummary(trip) {
@@ -164,7 +175,7 @@ export function shareText(trip) {
     const items = activitiesOn(trip, day);
     if (!items.length) continue;
     lines.push('', `${weekday(day)} ${shortDate(day)}`);
-    for (const a of items) lines.push(`• ${a.time ? `${a.time} ` : ''}${a.name}${a.place ? ` (${a.place})` : ''}`);
+    for (const a of items) lines.push(`• ${a.time ? `${digits(a.time)} ` : ''}${a.name}${a.place ? ` (${a.place})` : ''}`);
   }
   return lines.join('\n');
 }
@@ -184,7 +195,10 @@ export function readBackup(text) {
       Array.isArray(j.photos) && j.photos.every((p) => /^[a-z0-9]+\.[a-z]+$/.test(p))))) &&
     ['activities', 'expenses', 'packing', 'bookings'].every(
       (key) => t[key] === undefined || (Array.isArray(t[key]) && t[key].every((x) => x && typeof x.id === 'string'))) &&
-    (t.activities || []).every((a) => isDate(a.day) && isText(a.name) && /^$|^\d\d:\d\d$/.test(a.time ?? '')) &&
+    (t.activities || []).every((a) => isDate(a.day) && isText(a.name) && /^$|^\d\d:\d\d$/.test(a.time ?? '') &&
+      ['menu', 'menuLink'].every((key) => a[key] === undefined || isText(a[key])) &&
+      (a.info === undefined || (isText(a.info?.title) && isText(a.info?.text) && ['en', 'fa'].includes(a.info?.lang))) &&
+      (a.menuPhotos === undefined || (Array.isArray(a.menuPhotos) && a.menuPhotos.every((p) => /^[a-z0-9]+\.[a-z]+$/.test(p))))) &&
     (t.expenses || []).every((e) => Number.isInteger(e.cents) && isText(e.name)) &&
     (t.packing || []).every((i) => isText(i.name)) &&
     (t.bookings || []).every((b) => isText(b.title)) &&
@@ -204,10 +218,10 @@ export function reminderPlan(trips, now = new Date(), limit = 60) {
   const at = (day, hour, minute) => new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8), hour, minute);
   const list = [];
   for (const trip of trips.filter((t) => t.remind)) {
-    list.push({ date: at(trip.start, -6, 0), title: `${trip.destination} is tomorrow`, body: 'Check your packing list and bookings.' });
+    list.push({ date: at(trip.start, -6, 0), title: tr('{destination} is tomorrow', { destination: trip.destination }), body: tr('Check your packing list and bookings.') });
     for (const a of trip.activities.filter((x) => x.time)) {
       const [hour, minute] = a.time.split(':').map(Number);
-      list.push({ date: at(a.day, hour - 1, minute), title: `In 1 hour: ${a.name}`, body: a.place || trip.destination });
+      list.push({ date: at(a.day, hour - 1, minute), title: tr('In 1 hour: {name}', { name: a.name }), body: a.place || trip.destination });
     }
   }
   return list.filter((r) => r.date > now).sort((a, b) => a.date - b.date).slice(0, limit);
@@ -216,10 +230,11 @@ export function reminderPlan(trips, now = new Date(), limit = 60) {
 const minutes = (time) => +time.slice(0, 2) * 60 + +time.slice(3);
 
 export function waitLabel(mins) {
-  if (mins <= 0) return 'Now';
-  const hours = Math.floor(mins / 60);
-  const rest = mins % 60;
-  return `In ${hours ? `${hours} h${rest ? ' ' : ''}` : ''}${rest ? `${rest} min` : ''}`;
+  if (mins <= 0) return tr('Now');
+  const h = digits(Math.floor(mins / 60));
+  const m = digits(mins % 60);
+  if (mins < 60) return tr('In {m} min', { m });
+  return mins % 60 ? tr('In {h} h {m} min', { h, m }) : tr('In {h} h', { h });
 }
 
 // What matters on one day. `clock` is 'HH:MM' for the real today, or null for a preview.
@@ -289,22 +304,22 @@ export function checkTrip(trip, now = today()) {
     if (day < now) continue;
     const items = activitiesOn(trip, day);
     const label = `${weekday(day)} ${shortDate(day)}`;
-    if (day < trip.start || day > trip.end) found.push(`${label}: plans fall outside your trip dates.`);
-    else if (planned && !items.length) found.push(`${label}: nothing planned yet.`);
-    if (items.length > 6) found.push(`${label}: ${items.length} plans is a very full day.`);
+    if (day < trip.start || day > trip.end) found.push(tr('{day}: plans fall outside your trip dates.', { day: label }));
+    else if (planned && !items.length) found.push(tr('{day}: nothing planned yet.', { day: label }));
+    if (items.length > 6) found.push(tr('{day}: {count} plans is a very full day.', { day: label, count: digits(items.length) }));
     const timed = items.filter((a) => a.time);
     for (let i = 1; i < timed.length; i++) {
       if (minutes(timed[i].time) - minutes(timed[i - 1].time) < 30) {
-        found.push(`${label}: "${timed[i - 1].name}" and "${timed[i].name}" are less than 30 minutes apart.`);
+        found.push(tr('{day}: "{first}" and "{second}" are less than 30 minutes apart.', { day: label, first: timed[i - 1].name, second: timed[i].name }));
       }
     }
   }
-  if (trip.end > trip.start && planned && !trip.bookings.some((b) => b.type === 'hotel')) found.push('No place to stay saved in Bookings.');
+  if (trip.end > trip.start && planned && !trip.bookings.some((b) => b.type === 'hotel')) found.push(tr('No place to stay saved in Bookings.'));
   if (passportWarning(trip)) found.push(passportWarning(trip));
-  if (trip.budget > 0 && budgetSummary(trip).left < 0) found.push('You are over budget.');
+  if (trip.budget > 0 && budgetSummary(trip).left < 0) found.push(tr('You are over budget.'));
   const unpacked = trip.packing.filter((i) => !i.done).length;
   if (unpacked && daysBetween(now, trip.start) >= 0 && daysBetween(now, trip.start) <= 2) {
-    found.push(`${unpacked} ${unpacked === 1 ? 'item is' : 'items are'} still to pack.`);
+    found.push(unpacked === 1 ? tr('1 item is still to pack.') : tr('{count} items are still to pack.', { count: digits(unpacked) }));
   }
   return found;
 }
@@ -312,8 +327,8 @@ export function checkTrip(trip, now = today()) {
 // Many countries want a passport to stay valid for months after you leave.
 export function passportWarning(trip) {
   if (!trip.passport || !parseDate(trip.passport)) return null;
-  if (trip.passport < trip.end) return 'Your passport expires before the trip ends.';
-  if (daysBetween(trip.end, trip.passport) < 183) return 'Your passport expires within 6 months of the trip. Check the entry rules.';
+  if (trip.passport < trip.end) return tr('Your passport expires before the trip ends.');
+  if (daysBetween(trip.end, trip.passport) < 183) return tr('Your passport expires within 6 months of the trip. Check the entry rules.');
   return null;
 }
 
@@ -326,12 +341,26 @@ export function convert(amount, rate) {
 export const journalDays = (trip) =>
   [...new Set([...tripDays(trip), ...trip.journal.filter((j) => j.note || j.photos.length).map((j) => j.id)])].sort();
 
-export const usedPhotos = (trips) => new Set(trips.flatMap((t) => t.journal.flatMap((j) => j.photos)));
+export const usedPhotos = (trips) => new Set(trips.flatMap((t) => [
+  ...t.journal.flatMap((j) => j.photos),
+  ...t.activities.flatMap((a) => a.menuPhotos || []),
+]));
+
+export const hasMenu = (a) => Boolean(a.menu || a.menuLink || a.menuPhotos?.length);
+
+// Only web addresses are ever opened; "cafe.com/menu" gets https:// in front.
+export function webLink(text) {
+  const link = (text || '').trim();
+  if (!link || /\s/.test(link)) return null;
+  if (/^https?:\/\//i.test(link)) return link;
+  return /^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(link) ? `https://${link}` : null;
+}
 
 export function recapText(trip) {
   const spent = budgetSummary(trip).spent;
   const lines = [`${trip.destination} · ${dateRange(trip.start, trip.end)}`,
-    `${daysBetween(trip.start, trip.end) + 1} days · ${trip.activities.length} plans${spent ? ` · ${formatMoney(spent, trip.currency)} spent` : ''}`];
+    tr('{days} days · {plans} plans', { days: digits(daysBetween(trip.start, trip.end) + 1), plans: digits(trip.activities.length) })
+      + (spent ? ` · ${tr('{amount} spent', { amount: formatMoney(spent, trip.currency) })}` : '')];
   for (const entry of [...trip.journal].sort((a, b) => a.id.localeCompare(b.id))) {
     if (entry.note) lines.push('', `${weekday(entry.id)} ${shortDate(entry.id)}`, entry.note);
   }
@@ -343,3 +372,22 @@ export const dayState = (day, start, end) => ({
   edge: day === start || day === end,
   inside: Boolean(start && end && day > start && day < end),
 });
+
+// Expenses with no payer yet, usually added before the friends were. "Don't split" ones are left alone.
+export const unsplitExpenses = (trip) => trip.expenses.filter((e) => !e.paidBy && !e.noSplit);
+
+export const splitAll = (trip, payer) => ({
+  ...trip,
+  expenses: trip.expenses.map((e) => (!e.paidBy && !e.noSplit ? { ...e, paidBy: payer, sharedBy: [...trip.people] } : e)),
+});
+
+// What each person paid, what their part comes to, and the difference.
+export function personTotals(trip) {
+  const net = balances(trip);
+  return trip.people.map((name) => {
+    const paid = trip.expenses
+      .filter((e) => e.paidBy === name && (e.sharedBy || []).some((p) => trip.people.includes(p)))
+      .reduce((sum, e) => sum + e.cents, 0);
+    return { name, paid, share: paid - net[name], balance: net[name] };
+  });
+}

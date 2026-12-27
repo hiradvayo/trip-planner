@@ -1,3 +1,5 @@
+import { tr } from './i18n.js';
+
 export async function saveBackup(name, text) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -29,5 +31,5 @@ export async function shareMessage(message) {
     }
   }
   await navigator.clipboard.writeText(message);
-  return 'Itinerary copied. Paste it into a message.';
+  return tr('Itinerary copied. Paste it into a message.');
 }

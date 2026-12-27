@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { digits, isRTL, tr } from './i18n';
 import { View } from 'react-native';
 import { useTheme } from './theme';
 import { dayState, monthGrid, monthName, shortDate, today } from './trips';
@@ -20,24 +21,24 @@ export default function Calendar({ start, end, onChange }) {
   return (
     <View style={{ gap: 6 }}>
       <T variant="label" muted>
-        {!start ? 'Dates · tap the first day' : !end ? `From ${shortDate(start)} · tap the last day` : `${shortDate(start)} – ${shortDate(end)}`}
+        {!start ? tr('Dates · tap the first day') : !end ? tr('From {date} · tap the last day', { date: shortDate(start) }) : `${shortDate(start)} – ${shortDate(end)}`}
       </T>
       <View style={[ui.row, { justifyContent: 'space-between' }]}>
-        <IconButton name="chevron-back" label="Previous month" onPress={() => move(-1)} />
-        <T variant="strong">{monthName(view.month)} {view.year}</T>
-        <IconButton name="chevron-forward" label="Next month" onPress={() => move(1)} />
+        <IconButton name={isRTL() ? 'chevron-forward' : 'chevron-back'} label={tr("Previous month")} onPress={() => move(-1)} />
+        <T variant="strong">{monthName(view.month)} {digits(view.year)}</T>
+        <IconButton name={isRTL() ? 'chevron-back' : 'chevron-forward'} label={tr("Next month")} onPress={() => move(1)} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+        {(isRTL() ? ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((d, i) => (
           <T key={i} variant="label" muted style={{ width: '14.28%', textAlign: 'center' }}>{d}</T>
         ))}
-        {monthGrid(view.year, view.month).map((day, i) => {
+        {monthGrid(view.year, view.month, isRTL() ? 6 : 1).map((day, i) => {
           if (!day) return <View key={`empty${i}`} style={{ width: '14.28%' }} />;
           const { edge, inside } = dayState(day, start, end);
           return (
             <Press key={day} accessibilityLabel={day} aria-selected={edge || inside} onPress={() => pick(day)} style={{ width: '14.28%', height: 40, padding: 2 }}>
               <View style={{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: edge ? c.accent : inside ? c.soft : 'transparent' }}>
-                <T color={edge ? c.onAccent : day === today() ? c.accent : c.text} style={day === today() && { fontWeight: '800' }}>{+day.slice(8)}</T>
+                <T color={edge ? c.onAccent : day === today() ? c.accent : c.text} style={day === today() && { fontWeight: '800' }}>{digits(+day.slice(8))}</T>
               </View>
             </Press>
           );

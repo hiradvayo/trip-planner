@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { tr } from './i18n';
 import { Platform } from 'react-native';
 import { reminderPlan } from './trips';
 
@@ -10,7 +11,7 @@ Notifications.setNotificationHandler({
 
 async function channel() {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('trips', { name: 'Trip reminders', importance: Notifications.AndroidImportance.HIGH });
+  await Notifications.setNotificationChannelAsync('trips', { name: tr('Trip reminders'), importance: Notifications.AndroidImportance.HIGH });
 }
 
 export async function askPermission() {

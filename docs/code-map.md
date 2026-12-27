@@ -20,6 +20,8 @@ Which file to open for each part of the app.
 | Journal | [src/screens/Journal.js](../src/screens/Journal.js) |
 | Travel day | [src/screens/TravelDay.js](../src/screens/TravelDay.js) |
 | Trip pack | [src/TripPack.js](../src/TripPack.js) |
+| Restaurant menu | [src/MenuSheet.js](../src/MenuSheet.js) |
+| About a sight | [src/InfoSheet.js](../src/InfoSheet.js) |
 | Backup and restore | [src/BackupSheet.js](../src/BackupSheet.js) |
 
 ## Behind the screens
@@ -30,6 +32,8 @@ Which file to open for each part of the app.
 | Rules for dates, money, checks, sharing text and backups | [src/trips.js](../src/trips.js) |
 | Reads a pasted booking confirmation | [src/paste.js](../src/paste.js) |
 | Emergency numbers and phrases | [src/guide.js](../src/guide.js) |
+| Language, Persian digits | [src/i18n.js](../src/i18n.js), [src/fa.js](../src/fa.js) |
+| Wikipedia lookup | [src/wiki.js](../src/wiki.js) |
 | Saving, picking and sharing files | [src/files.js](../src/files.js), [src/files.web.js](../src/files.web.js) |
 | Journal photos | [src/photos.js](../src/photos.js), [src/photos.web.js](../src/photos.web.js) |
 | Reminders | [src/reminders.js](../src/reminders.js), [src/reminders.web.js](../src/reminders.web.js) |
@@ -61,8 +65,8 @@ flowchart LR
 {
   id, destination, start: '2027-06-18', end: '2027-06-23',
   currency: '€', cover: '#0F766E', budget: 120000,
-  activities: [{ id, day, time, name, place, type }],
-  expenses:   [{ id, name, cents, type, paidBy, sharedBy }],
+  activities: [{ id, day, time, name, place, type, menu, menuLink, menuPhotos, info }],
+  expenses:   [{ id, name, cents, type, paidBy, sharedBy, noSplit }],
   packing:    [{ id, name, done }],
   bookings:   [{ id, type, title, code, when, address, day }],
   journal:    [{ id: '2027-06-18', note, photos }],

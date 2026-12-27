@@ -27,6 +27,7 @@ Try it in light and dark mode and at phone size. If your change uses photos, rem
 
 ## Keep in mind
 
+- Wrap new text in `tr()` and add its Persian line to `src/fa.js`. A test fails if one is missing.
 - Trips stay on the device. Please do not add accounts, tracking or uploads.
 - Old saved trips and backups must keep working.
 - Use made-up trips in screenshots and tests.

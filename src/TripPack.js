@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { digits, getLanguage, toLatinDigits, tr } from './i18n';
 import { Linking, View } from 'react-native';
 import { COUNTRIES, PHRASES } from './guide';
 import { useTheme } from './theme';
 import { convert, formatMoney, parseDate, passportWarning } from './trips';
 import { Card, Chips, Input, Press, Sheet, T, ui } from './ui';
 
-const options = (list) => list.map((id) => ({ id, label: id }));
+const options = (list) => list.map((id) => ({ id, label: tr(id) }));
 
 export default function TripPack({ trip, update, onClose }) {
   const c = useTheme();
@@ -15,40 +16,42 @@ export default function TripPack({ trip, update, onClose }) {
   const language = PHRASES[trip.language] ? trip.language : null;
   const home = convert(amount, trip.rate || '');
   const warning = passportWarning(trip);
+  const own = getLanguage() === 'fa' ? 'Persian' : 'English'; // the phrases are explained in this one
+  const currency = tr(trip.currency);
 
   return (
-    <Sheet title="Trip pack" onClose={onClose}>
-      <Input label="Passport expiry (YYYY-MM-DD)" placeholder="2030-05-31" value={trip.passport || ''} onChangeText={(passport) => set({ passport })} />
-      {!!trip.passport && !parseDate(trip.passport) && <T muted>Write the full date, such as 2030-05-31.</T>}
+    <Sheet title={tr("Trip pack")} onClose={onClose}>
+      <Input label={tr("Passport expiry (YYYY-MM-DD)")} placeholder="2030-05-31" value={trip.passport || ''} onChangeText={(passport) => set({ passport: toLatinDigits(passport) })} />
+      {!!trip.passport && !parseDate(trip.passport) && <T muted>{tr("Write the full date, such as 2030-05-31.")}</T>}
       {warning && <T color={c.danger}>{warning}</T>}
-      <T muted>Also check visa and entry rules on your government's travel pages.</T>
+      <T muted>{tr("Also check visa and entry rules on your government's travel pages.")}</T>
 
-      <T variant="heading">Emergency numbers</T>
+      <T variant="heading">{tr("Emergency numbers")}</T>
       <Chips options={options(COUNTRIES.map(([name]) => name))} value={trip.country} onChange={(value) => set({ country: value })} />
       {country && (
         <Card>
-          <T variant="heading" selectable>{country[1]}</T>
+          <T variant="heading" selectable>{digits(country[1].replace(/ambulance and fire|ambulance|police|\bor\b/g, (word) => tr(word)))}</T>
           <Press onPress={() => Linking.openURL(`tel:${country[1].match(/\d{3,4}/)[0]}`)}>
-            <T variant="strong" color={c.accent}>Call {country[1].match(/\d{3,4}/)[0]}</T>
+            <T variant="strong" color={c.accent}>{tr('Call {number}', { number: digits(country[1].match(/\d{3,4}/)[0]) })}</T>
           </Press>
-          <T muted>Check this before you travel.</T>
+          <T muted>{tr("Check this before you travel.")}</T>
         </Card>
       )}
 
-      <T variant="heading">Useful phrases</T>
-      <Chips options={options(Object.keys(PHRASES).filter((l) => l !== 'English'))} value={language} onChange={(value) => set({ language: value })} />
-      {language && PHRASES.English.map((english, i) => (
-        <View key={english}>
-          <T muted>{english}</T>
+      <T variant="heading">{tr("Useful phrases")}</T>
+      <Chips options={options(Object.keys(PHRASES).filter((l) => l !== own))} value={language} onChange={(value) => set({ language: value })} />
+      {language && language !== own && PHRASES[own].map((meaning, i) => (
+        <View key={meaning}>
+          <T muted>{meaning}</T>
           <T variant="strong" selectable>{PHRASES[language][i]}</T>
         </View>
       ))}
 
-      <T variant="heading">Currency converter</T>
-      <T muted>Enter today's rate once; it then works without internet.</T>
+      <T variant="heading">{tr("Currency converter")}</T>
+      <T muted>{tr("Enter today's rate once; it then works without internet.")}</T>
       <View style={ui.row}>
-        <Input style={ui.grow} label={`Amount (${trip.currency})`} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
-        <Input style={ui.grow} label={`1 ${trip.currency} equals`} placeholder="Your money" keyboardType="decimal-pad" value={trip.rate || ''} onChangeText={(rate) => set({ rate })} />
+        <Input style={ui.grow} label={tr('Amount ({currency})', { currency })} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
+        <Input style={ui.grow} label={tr('1 {currency} equals', { currency })} placeholder={tr("Your money")} keyboardType="decimal-pad" value={trip.rate || ''} onChangeText={(rate) => set({ rate: toLatinDigits(rate) })} />
       </View>
       {home !== null && <T variant="title">≈ {formatMoney(home)}</T>}
     </Sheet>

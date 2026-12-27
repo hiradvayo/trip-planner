@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from './i18n';
 import { View } from 'react-native';
 import Calendar from './Calendar';
 import { useTheme } from './theme';
@@ -21,22 +22,22 @@ export default function TripSheet({ trip, onSave, onDelete, onClose }) {
   }
 
   return (
-    <Sheet title={trip ? 'Edit trip' : 'New trip'} onClose={onClose}>
-      <Input label="Destination" placeholder="Where to?" value={form.destination} onChangeText={(destination) => set({ destination })} maxLength={40} />
+    <Sheet title={trip ? tr('Edit trip') : tr('New trip')} onClose={onClose}>
+      <Input label={tr("Destination")} placeholder={tr("Where to?")} value={form.destination} onChangeText={(destination) => set({ destination })} maxLength={40} />
       <Calendar start={form.start} end={form.end} onChange={(start, end) => set({ start, end })} />
-      <T variant="label" muted>Cover colour</T>
+      <T variant="label" muted>{tr("Cover colour")}</T>
       <View style={ui.wrap}>
         {COVERS.map((color, i) => (
-          <Press key={color} accessibilityLabel={`Colour ${i + 1}`} onPress={() => set({ cover: color })} style={[ui.badge, { backgroundColor: color, borderRadius: 20 }]}>
+          <Press key={color} accessibilityLabel={tr('Colour {n}', { n: i + 1 })} onPress={() => set({ cover: color })} style={[ui.badge, { backgroundColor: color, borderRadius: 20 }]}>
             {form.cover === color && <Icon name="checkmark" size={20} color="#fff" />}
           </Press>
         ))}
       </View>
-      <T variant="label" muted>Currency</T>
-      <Chips options={CURRENCIES.map((id) => ({ id, label: id }))} value={form.currency} onChange={(currency) => set({ currency })} />
+      <T variant="label" muted>{tr("Currency")}</T>
+      <Chips options={CURRENCIES.map((id) => ({ id, label: tr(id) }))} value={form.currency} onChange={(currency) => set({ currency })} />
       {error && <T color={c.danger}>{error}</T>}
-      <Button title={trip ? 'Save changes' : 'Create trip'} onPress={save} />
-      {onDelete && <Button danger icon="trash-outline" title="Delete trip" onPress={onDelete} />}
+      <Button title={trip ? tr('Save changes') : tr('Create trip')} onPress={save} />
+      {onDelete && <Button danger icon="trash-outline" title={tr("Delete trip")} onPress={onDelete} />}
     </Sheet>
   );
 }

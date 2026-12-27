@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from './i18n';
 import { saveBackup, pickBackup } from './files';
 import { useTheme } from './theme';
 import { makeBackup, readBackup, today } from './trips';
@@ -13,7 +14,7 @@ export default function BackupSheet({ trips, onRestore, onClose }) {
     try {
       await saveBackup(`trips-${today()}.json`, makeBackup(trips));
     } catch {
-      setError('Could not save the backup.');
+      setError(tr('Could not save the backup.'));
     }
   }
 
@@ -23,16 +24,16 @@ export default function BackupSheet({ trips, onRestore, onClose }) {
       const text = await pickBackup();
       if (text !== null) onRestore(readBackup(text));
     } catch {
-      setError('That file is not a Trip Planner backup. Nothing was changed.');
+      setError(tr('That file is not a Trip Planner backup. Nothing was changed.'));
     }
   }
 
   return (
-    <Sheet title="Backup" onClose={onClose}>
-      <T muted>Save all your trips to a file, then keep it somewhere safe such as your cloud drive or email. The file includes booking codes, so do not share it.</T>
-      <Button icon="download-outline" title="Save a backup" onPress={save} />
-      <Button soft icon="folder-open-outline" title="Restore from a file" onPress={restore} />
-      <T muted>Photos are not included in the file. Restoring adds the trips in the file. A trip you already have is replaced by the saved copy.</T>
+    <Sheet title={tr("Backup")} onClose={onClose}>
+      <T muted>{tr("Save all your trips to a file, then keep it somewhere safe such as your cloud drive or email. The file includes booking codes, so do not share it.")}</T>
+      <Button icon="download-outline" title={tr("Save a backup")} onPress={save} />
+      <Button soft icon="folder-open-outline" title={tr("Restore from a file")} onPress={restore} />
+      <T muted>{tr("Photos are not included in the file. Restoring adds the trips in the file. A trip you already have is replaced by the saved copy.")}</T>
       {error && <T color={c.danger}>{error}</T>}
     </Sheet>
   );

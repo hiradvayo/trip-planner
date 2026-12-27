@@ -1,4 +1,5 @@
 import { ScrollView, View } from 'react-native';
+import { digits, isRTL, tr } from '../i18n';
 import { useTheme } from '../theme';
 import { budgetSummary, dateRange, formatMoney, tripStatus } from '../trips';
 import { Button, Card, Empty, Fab, Icon, IconButton, Press, T, ui } from '../ui';
@@ -6,13 +7,13 @@ import { Button, Card, Empty, Fab, Icon, IconButton, Press, T, ui } from '../ui'
 function Hero({ trip, onPress }) {
   const packed = trip.packing.filter((i) => i.done).length;
   const stats = [
-    ['calendar-outline', `${trip.activities.length} planned`],
-    ['wallet-outline', `${formatMoney(budgetSummary(trip).spent, trip.currency)} spent`],
-    ['briefcase-outline', `${packed}/${trip.packing.length} packed`],
+    ['calendar-outline', tr('{count} planned', { count: digits(trip.activities.length) })],
+    ['wallet-outline', tr('{amount} spent', { amount: formatMoney(budgetSummary(trip).spent, trip.currency) })],
+    ['briefcase-outline', tr('{packed}/{total} packed', { packed: digits(packed), total: digits(trip.packing.length) })],
   ];
   return (
-    <Press accessibilityLabel={`Open ${trip.destination}`} onPress={onPress} style={{ backgroundColor: trip.cover, borderRadius: 24, padding: 22, gap: 6, overflow: 'hidden' }}>
-      <Icon name="airplane" size={150} color="rgba(255,255,255,0.12)" style={{ position: 'absolute', right: -20, top: -10 }} />
+    <Press accessibilityLabel={tr('Open {name}', { name: trip.destination })} onPress={onPress} style={{ backgroundColor: trip.cover, borderRadius: 24, padding: 22, gap: 6, overflow: 'hidden' }}>
+      <Icon name="airplane" size={150} color="rgba(255,255,255,0.12)" style={{ position: 'absolute', [isRTL() ? 'left' : 'right']: -20, top: -10 }} />
       <T variant="label" color="rgba(255,255,255,0.85)">{tripStatus(trip).label.toUpperCase()}</T>
       <T variant="title" color="#fff" numberOfLines={2}>{trip.destination}</T>
       <T color="rgba(255,255,255,0.9)">{dateRange(trip.start, trip.end)}</T>
@@ -31,7 +32,7 @@ function Hero({ trip, onPress }) {
 function Row({ trip, onPress }) {
   const c = useTheme();
   return (
-    <Press accessibilityLabel={`Open ${trip.destination}`} onPress={onPress}>
+    <Press accessibilityLabel={tr('Open {name}', { name: trip.destination })} onPress={onPress}>
       <Card style={ui.row}>
         <View style={[ui.badge, { backgroundColor: trip.cover, width: 52, height: 52, borderRadius: 14 }]}>
           <T variant="heading" color="#fff">{trip.destination[0].toUpperCase()}</T>
@@ -41,13 +42,14 @@ function Row({ trip, onPress }) {
           <T muted>{dateRange(trip.start, trip.end)}</T>
           <T variant="label" color={c.accent}>{tripStatus(trip).label}</T>
         </View>
-        <Icon name="chevron-forward" size={18} color={c.muted} />
+        <Icon name={isRTL() ? 'chevron-back' : 'chevron-forward'} size={18} color={c.muted} />
       </Card>
     </Press>
   );
 }
 
-export default function Home({ trips, onOpen, onNew, onBackup }) {
+export default function Home({ trips, onOpen, onNew, onBackup, onLanguage }) {
+  const c = useTheme();
   const upcoming = trips.filter((t) => !tripStatus(t).past).sort((a, b) => a.start.localeCompare(b.start));
   const past = trips.filter((t) => tripStatus(t).past).sort((a, b) => b.start.localeCompare(a.start));
   const [next, ...later] = upcoming;
@@ -64,21 +66,24 @@ export default function Home({ trips, onOpen, onNew, onBackup }) {
       <ScrollView contentContainerStyle={ui.page}>
         <View style={[ui.row, { alignItems: 'flex-start' }]}>
           <View style={ui.grow}>
-            <T variant="title">Your trips</T>
-            <T muted>Plan the days, watch the budget, pack it all.</T>
+            <T variant="title">{tr("Your trips")}</T>
+            <T muted>{tr("Plan the days, watch the budget, pack it all.")}</T>
           </View>
-          <IconButton name="cloud-download-outline" label="Backup and restore" onPress={onBackup} />
+          <Press accessibilityLabel={tr('Change language')} onPress={onLanguage} style={[ui.chip, { backgroundColor: c.soft }]}>
+            <T variant="label">{isRTL() ? 'English' : 'فارسی'}</T>
+          </Press>
+          <IconButton name="cloud-download-outline" label={tr("Backup and restore")} onPress={onBackup} />
         </View>
         {next && <Hero trip={next} onPress={() => onOpen(next.id)} />}
-        {section('Later', later)}
-        {section('Past trips', past)}
+        {section(tr('Later'), later)}
+        {section(tr('Past trips'), past)}
         {trips.length === 0 && (
-          <Empty icon="map-outline" title="Where are you going next?" text="Create a trip to build your itinerary, budget and packing list.">
-            <View style={{ marginTop: 12 }}><Button icon="add" title="Plan a trip" onPress={onNew} /></View>
+          <Empty icon="map-outline" title={tr("Where are you going next?")} text={tr("Create a trip to build your itinerary, budget and packing list.")}>
+            <View style={{ marginTop: 12 }}><Button icon="add" title={tr("Plan a trip")} onPress={onNew} /></View>
           </Empty>
         )}
       </ScrollView>
-      {trips.length > 0 && <Fab label="New trip" onPress={onNew} />}
+      {trips.length > 0 && <Fab label={tr("New trip")} onPress={onNew} />}
     </View>
   );
 }

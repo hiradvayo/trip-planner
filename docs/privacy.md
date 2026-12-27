@@ -2,12 +2,13 @@
 
 [← Back to the main page](../README.md)
 
-Your trips are saved on your device. There is no account, no ads and no tracking, and the app's code does not send your data anywhere.
+Your trips are saved on your device. There is no account, no ads and no tracking. Nothing is sent anywhere unless you tap something that needs it, listed below.
 
 | Data | Where it is kept |
 |---|---|
 | Trips, expenses, bookings, passport expiry date, notes | On your device |
-| Journal photos (Android app) | A copy inside the app's own storage |
+| Journal and menu photos (Android app) | A copy inside the app's own storage |
+| Text about a sight | Saved on your device after you ask for it |
 | Pasted booking text | Read on your device; only the fields you save are kept |
 
 On Android, your phone's own backup (such as Google backup) may copy the app's data to your account, if you have it switched on.
@@ -16,6 +17,8 @@ On Android, your phone's own backup (such as Google backup) may copy the app's d
 
 Only when you choose it:
 
+- **About this place** sends the place name and your destination to Wikipedia, only when you tap it. Like any website, Wikipedia also sees your internet address.
+- **Open menu link** opens the web address you saved.
 - **Directions** opens your maps app or Google Maps with that place and your destination.
 - **Share** sends the text to the app you pick. A shared itinerary leaves out booking codes.
 - **Save a backup** makes a file with all your trips, including booking codes. Photos are not in it. Keep the file private.

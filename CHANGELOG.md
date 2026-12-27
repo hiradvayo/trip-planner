@@ -2,6 +2,14 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.8 – 27 December 2026
+
+- Added Persian, with a right-to-left layout
+- Added restaurant menus to food activities
+- Added a short description of sights, from Wikipedia
+- Fixed cost splitting: expenses added before your friends can now be split, and a typed name is no longer lost
+- Splitting now shows what each person paid and their part
+
 ## 1.0.7 – 27 December 2026
 
 - Added toman and rial as trip currencies

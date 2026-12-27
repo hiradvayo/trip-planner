@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { digits, isRTL, setLanguage, tr } from './src/i18n';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { I18nManager, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BackupSheet from './src/BackupSheet';
 import { shareMessage } from './src/files';
@@ -15,6 +16,9 @@ import { Press, Sheet, T, ui } from './src/ui';
 import TripSheet from './src/TripSheet';
 
 const KEY = 'trips-v1';
+const LANGUAGE_KEY = 'language';
+// The app mirrors itself for Persian, so the phone's own setting must not mirror it too.
+I18nManager.allowRTL(false);
 
 function Planner() {
   const c = useTheme();
@@ -26,8 +30,24 @@ function Planner() {
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [shared, setShared] = useState(null); // text to copy by hand
+  const [language, setChosen] = useState('en');
+  setLanguage(language); // before anything below is drawn
+  const direction = isRTL() ? 'rtl' : 'ltr';
 
   useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.dir = direction;
+    document.documentElement.lang = language;
+  }, [language, direction]);
+
+  const switchLanguage = () => {
+    const next = language === 'en' ? 'fa' : 'en';
+    setChosen(next);
+    AsyncStorage.setItem(LANGUAGE_KEY, next).catch(() => {});
+  };
+
+  useEffect(() => {
+    AsyncStorage.getItem(LANGUAGE_KEY).then((saved) => saved && setChosen(saved)).catch(() => {});
     AsyncStorage.getItem(KEY)
       .then((saved) => {
         const loaded = saved ? JSON.parse(saved).map(normalize) : [];
@@ -38,19 +58,19 @@ function Planner() {
           // Tidying up is optional; the trips have loaded.
         }
       })
-      .catch(() => setError('Could not read your saved trips. Nothing has been overwritten.'));
+      .catch(() => setError(tr('Could not read your saved trips. Nothing has been overwritten.')));
   }, []);
 
   useEffect(() => {
     if (trips === null) return;
-    AsyncStorage.setItem(KEY, JSON.stringify(trips)).catch(() => setError('Could not save your last change.'));
+    AsyncStorage.setItem(KEY, JSON.stringify(trips)).catch(() => setError(tr('Could not save your last change.')));
   }, [trips]);
 
   useEffect(() => {
     if (trips === null) return;
-    const timer = setTimeout(() => syncReminders(trips).catch(() => setNote('Could not schedule reminders.')), 1000);
+    const timer = setTimeout(() => syncReminders(trips).catch(() => setNote(tr('Could not schedule reminders.'))), 1000);
     return () => clearTimeout(timer);
-  }, [trips]);
+  }, [trips, language]);
 
   useEffect(() => {
     if (!note) return;
@@ -89,11 +109,11 @@ function Planner() {
   }
 
   async function toggleReminders() {
-    if (!remindersSupported) return setNote('Reminders only work in the Android app (APK), not in the web version.');
+    if (!remindersSupported) return setNote(tr('Reminders only work in the Android app (APK), not in the web version.'));
     const on = !trip.remind;
-    if (on && !(await askPermission().catch(() => false))) return setNote('Allow notifications for this app in your phone settings.');
+    if (on && !(await askPermission().catch(() => false))) return setNote(tr('Allow notifications for this app in your phone settings.'));
     update((t) => ({ ...t, remind: on }));
-    setNote(on ? 'Reminders on: the evening before, and 1 hour before timed activities.' : 'Reminders off.');
+    setNote(on ? tr('Reminders on: the evening before, and 1 hour before timed activities.') : tr('Reminders off.'));
   }
 
   function save(fields) {
@@ -107,7 +127,7 @@ function Planner() {
   }
 
   return (
-    <View style={[ui.grow, { backgroundColor: c.bg }]}>
+    <View style={[ui.grow, { backgroundColor: c.bg, direction }]}>
       <StatusBar style={trip || c.dark ? 'light' : 'dark'} />
       <KeyboardAvoidingView style={ui.grow} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {error && <T color={c.danger} style={{ padding: 20, paddingTop: insets.top + 8 }}>{error}</T>}
@@ -116,7 +136,7 @@ function Planner() {
             onShare={share} onRemind={toggleReminders} />
         ) : (
           <View style={[ui.grow, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-            {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} />}
+            {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} onLanguage={switchLanguage} />}
           </View>
         )}
       </KeyboardAvoidingView>
@@ -125,7 +145,7 @@ function Planner() {
           <View style={[ui.row, { backgroundColor: c.text, borderRadius: 14, padding: 14 }]}>
             <T color={c.bg} style={ui.grow}>{undo.label}</T>
             <Press hitSlop={12} onPress={() => { setTrips(undo.previous); setUndo(null); }}>
-              <T variant="strong" color={c.bg}>UNDO</T>
+              <T variant="strong" color={c.bg}>{tr("UNDO")}</T>
             </Press>
           </View>
         </View>
@@ -138,8 +158,8 @@ function Planner() {
         </View>
       )}
       {shared && (
-        <Sheet title="Copy your itinerary" onClose={() => setShared(null)}>
-          <T muted>This browser would not share it. Press and hold the text to copy it.</T>
+        <Sheet title={tr("Copy your itinerary")} onClose={() => setShared(null)}>
+          <T muted>{tr("This browser would not share it. Press and hold the text to copy it.")}</T>
           <T selectable>{shared}</T>
         </Sheet>
       )}
@@ -148,7 +168,7 @@ function Planner() {
           trips={trips || []}
           onClose={() => setSheet(null)}
           onRestore={(restored) => {
-            offerUndo(`Restored ${restored.length} ${restored.length === 1 ? 'trip' : 'trips'}`, mergeTrips(trips, restored));
+            offerUndo(restored.length === 1 ? tr('Restored 1 trip') : tr('Restored {count} trips', { count: digits(restored.length) }), mergeTrips(trips, restored));
             setSheet(null);
           }}
         />
@@ -159,7 +179,7 @@ function Planner() {
           onClose={() => setSheet(null)}
           onSave={save}
           onDelete={sheet === 'edit' ? () => {
-            offerUndo('Trip deleted', trips.filter((t) => t.id !== openId));
+            offerUndo(tr('Trip deleted'), trips.filter((t) => t.id !== openId));
             setOpenId(null);
             setSheet(null);
           } : null}

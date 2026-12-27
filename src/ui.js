@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { isRTL, tr } from './i18n';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,9 +7,18 @@ import { useTheme } from './theme';
 
 export const Icon = Ionicons;
 
-export function T({ variant = 'body', muted, color, style, ...props }) {
+export function T({ variant = 'body', muted, color, style, children, ...props }) {
   const c = useTheme();
-  return <Text {...props} style={[ui[variant], { color: color || (muted ? c.muted : c.text) }, style]} />;
+  // The browser has to be told about Persian: a sentence starting with an English name would run left to right.
+  // Android works this out from the layout, and setting textAlign there would flip Persian to the wrong side.
+  const web = Platform.OS === 'web' && isRTL();
+  const persian = web && /[\u0600-\u06FF]/.test([children].flat().filter((part) => typeof part === 'string').join(''));
+  return (
+    <Text {...props} dir={persian ? 'rtl' : undefined}
+      style={[ui[variant], web && { textAlign: 'right' }, { color: color || (muted ? c.muted : c.text) }, style, isRTL() && ui.joined]}>
+      {children}
+    </Text>
+  );
 }
 
 export function Card({ style, ...props }) {
@@ -44,7 +54,7 @@ export function Button({ title, icon, onPress, danger, soft }) {
 export function Fab({ label, onPress }) {
   const c = useTheme();
   return (
-    <Press accessibilityLabel={label} onPress={onPress} style={[ui.fab, { backgroundColor: c.accent }]}>
+    <Press accessibilityLabel={label} onPress={onPress} style={[ui.fab, isRTL() ? { left: 20 } : { right: 20 }, { backgroundColor: c.accent }]}>
       <Icon name="add" size={22} color={c.onAccent} />
       <T variant="strong" color={c.onAccent}>{label}</T>
     </Press>
@@ -115,12 +125,12 @@ export function Sheet({ title, onClose, children }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[ui.sheetRoot, { backgroundColor: c.backdrop, paddingTop: insets.top + 12 }]}>
-        <Pressable accessibilityLabel="Dismiss" style={{ flex: 1 }} onPress={onClose} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[ui.sheetRoot, { backgroundColor: c.backdrop, paddingTop: insets.top + 12, direction: isRTL() ? 'rtl' : 'ltr' }]}>
+        <Pressable accessibilityLabel={tr("Dismiss")} style={{ flex: 1 }} onPress={onClose} />
         <View style={[ui.sheet, { backgroundColor: c.card }]}>
           <View style={ui.sheetHead}>
             <T variant="heading">{title}</T>
-            <IconButton name="close" label="Close" onPress={onClose} background={c.soft} size={18} />
+            <IconButton name="close" label={tr("Close")} onPress={onClose} background={c.soft} size={18} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: insets.bottom + 20 }}>
             {children}
@@ -132,6 +142,7 @@ export function Sheet({ title, onClose, children }) {
 }
 
 export const ui = StyleSheet.create({
+  joined: { letterSpacing: 0 }, // spacing would pull Persian letters apart
   title: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6 },
   heading: { fontSize: 19, fontWeight: '700', letterSpacing: -0.2 },
   strong: { fontSize: 16, fontWeight: '600' },
@@ -151,7 +162,7 @@ export const ui = StyleSheet.create({
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
   emptyIcon: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   fab: {
-    position: 'absolute', right: 20, bottom: 18, height: 52, borderRadius: 26, paddingHorizontal: 20,
+    position: 'absolute', bottom: 18, height: 52, borderRadius: 26, paddingHorizontal: 20,
     flexDirection: 'row', alignItems: 'center', gap: 6, elevation: 6, boxShadow: '0px 6px 16px rgba(0,0,0,0.25)',
   },
   sheetRoot: { flex: 1, justifyContent: 'flex-end' },

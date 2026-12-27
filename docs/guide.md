@@ -4,7 +4,9 @@
 
 **Start here:** [Install](#install) · [Make your first trip](#make-your-first-trip)
 
-**Plan:** [Itinerary](#itinerary) · [Trip check](#trip-check) · [Budget and splitting costs](#budget-and-splitting-costs) · [Packing](#packing) · [Bookings](#bookings) · [Trip pack](#trip-pack)
+**Plan:** [Itinerary](#itinerary) · [Trip check](#trip-check) · [Budget and splitting costs](#budget-and-splitting-costs) · [Packing](#packing) · [Bookings](#bookings) · [Trip pack](#trip-pack) · [Restaurant menus](#restaurant-menus) · [About a sight](#about-a-sight)
+
+**Language:** [English and Persian](#language)
 
 **Travel:** [Travel day](#travel-day) · [Reminders](#reminders) · [Share your plan](#share-your-plan) · [Journal](#journal)
 
@@ -56,6 +58,18 @@ Activities are sorted by time. The arrow next to a place opens it in your maps a
 
 <br clear="right">
 
+## Restaurant menus
+
+Add an activity, choose **Food**, and you can save the restaurant's menu: a link, typed or pasted dishes, and in the Android app, photos of the menu. Tap the menu button on the activity to read it.
+
+## About a sight
+
+Tap the **ⓘ** button on a **Sight** activity to read a few lines about the place from Wikipedia. The first time needs internet; after that it is saved. If it found the wrong place, pick another from the list.
+
+## Language
+
+Tap **فارسی** on the first screen to use the app in Persian, with a right-to-left layout. Tap **English** to switch back. Dates use the same calendar in both languages, with Persian month names.
+
 ## Trip check
 
 If something in your plan needs another look, a **things to check** card appears in the itinerary. Tap it to see why. It can warn you about:
@@ -77,8 +91,9 @@ Set your total budget with **Set budget** (later the button says **Change**), th
 To split costs with friends:
 
 1. Tap **Add people** and type their names. They do not need the app.
-2. When you add an expense, choose who paid and who shares it.
-3. **Split with friends** shows who owes whom.
+2. If you already had expenses, tap **Split them equally, paid by me**, or edit them one by one.
+3. When you add an expense, choose who paid and who shares it.
+4. **Split with friends** shows who owes whom, what each person paid and what their part is.
 
 <br clear="right">
 

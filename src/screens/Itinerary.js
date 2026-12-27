@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
+import { digits, tr, translated } from '../i18n';
+import { Image, Linking, Platform, ScrollView, View } from 'react-native';
 import Checks from './Checks';
+import InfoSheet from '../InfoSheet';
+import MenuSheet from '../MenuSheet';
+import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
-import { ACTIVITY_TYPES, activitiesOn, formatTimeInput, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
+import { ACTIVITY_TYPES, activitiesOn, formatTimeInput, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
 function ActivitySheet({ item, onSave, onDelete, onClose }) {
@@ -11,26 +15,60 @@ function ActivitySheet({ item, onSave, onDelete, onClose }) {
   const [time, setTime] = useState(item.time || '');
   const [place, setPlace] = useState(item.place || '');
   const [type, setType] = useState(item.type || 'sight');
+  const [menuLink, setMenuLink] = useState(item.menuLink || '');
+  const [menu, setMenu] = useState(item.menu || '');
+  const [menuPhotos, setMenuPhotos] = useState(item.menuPhotos || []);
+
+  async function addMenuPhotos() {
+    try {
+      const names = await pickPhotos();
+      setMenuPhotos((list) => [...list, ...names]);
+    } catch {
+      setError(tr('Could not add those photos.'));
+    }
+  }
   const [error, setError] = useState(null);
 
   function save() {
     const parsed = parseTime(time);
-    if (!name.trim()) return setError('Give the activity a name.');
-    if (parsed === null) return setError('That time does not exist. Use 24-hour time, such as 14:30.');
-    onSave({ id: item.id || newId(), day: item.day, name: name.trim(), place: place.trim(), time: parsed, type });
+    if (!name.trim()) return setError(tr('Give the activity a name.'));
+    if (parsed === null) return setError(tr('That time does not exist. Use 24-hour time, such as 14:30.'));
+    onSave({ ...item, id: item.id || newId(), day: item.day, name: name.trim(), place: place.trim(), time: parsed, type,
+      menuLink: menuLink.trim(), menu: menu.trim(), menuPhotos,
+      info: name.trim() === item.name && place.trim() === (item.place || '') ? item.info : undefined });
   }
 
   return (
-    <Sheet title={item.id ? 'Edit activity' : 'Add activity'} onClose={onClose}>
-      <Input label="What" placeholder="Visit the Colosseum" value={name} onChangeText={setName} />
+    <Sheet title={item.id ? tr('Edit activity') : tr('Add activity')} onClose={onClose}>
+      <Input label={tr("What")} placeholder={tr("Visit the Colosseum")} value={name} onChangeText={setName} />
       <View style={ui.row}>
-        <Input style={{ width: 110 }} label="Time" placeholder="14:30" keyboardType="number-pad" value={time} onChangeText={(t) => setTime(formatTimeInput(t))} />
-        <Input style={ui.grow} label="Place or note" placeholder="Optional" value={place} onChangeText={setPlace} />
+        <Input style={{ width: 110 }} label={tr("Time")} placeholder="14:30" keyboardType="number-pad" value={digits(time)} onChangeText={(t) => setTime(formatTimeInput(t))} />
+        <Input style={ui.grow} label={tr("Place or note")} placeholder={tr("Optional")} value={place} onChangeText={setPlace} />
       </View>
-      <Chips options={ACTIVITY_TYPES} value={type} onChange={setType} />
+      <Chips options={translated(ACTIVITY_TYPES)} value={type} onChange={setType} />
+      {type === 'food' && (
+        <>
+          <T variant="heading">{tr("Restaurant menu")}</T>
+          <Input label={tr("Menu link")} placeholder="restaurant.com/menu" keyboardType="url" autoCapitalize="none" autoCorrect={false} value={menuLink} onChangeText={setMenuLink} />
+          <Input label={tr("Menu or dishes to try")} placeholder={tr("Type or paste the menu")} value={menu} onChangeText={setMenu} multiline />
+          {photosSupported && <Button soft icon="camera-outline" title={tr("Add menu photos")} onPress={addMenuPhotos} />}
+          {photosSupported && menuPhotos.length > 0 && (
+            <>
+              <View style={ui.wrap}>
+                {menuPhotos.map((photo) => (
+                  <Press key={photo} accessibilityLabel={tr("Remove menu photo")} onLongPress={() => setMenuPhotos((list) => list.filter((p) => p !== photo))}>
+                    <Image source={{ uri: photoUri(photo) }} style={{ width: 80, height: 80, borderRadius: 10, backgroundColor: c.soft }} />
+                  </Press>
+                ))}
+              </View>
+              <T variant="label" muted>{tr("Press and hold a photo to remove it.")}</T>
+            </>
+          )}
+        </>
+      )}
       {error && <T color={c.danger}>{error}</T>}
-      <Button title="Save activity" onPress={save} />
-      {item.id && <Button danger icon="trash-outline" title="Delete activity" onPress={onDelete} />}
+      <Button title={tr("Save activity")} onPress={save} />
+      {item.id && <Button danger icon="trash-outline" title={tr("Delete activity")} onPress={onDelete} />}
     </Sheet>
   );
 }
@@ -41,6 +79,8 @@ export default function Itinerary({ trip, update, remove }) {
   const [selected, setSelected] = useState(days.includes(today()) ? today() : trip.start);
   const day = days.includes(selected) ? selected : days[0];
   const [editing, setEditing] = useState(null);
+  const [menuOf, setMenuOf] = useState(null);
+  const [infoOf, setInfoOf] = useState(null);
   const items = activitiesOn(trip, day);
 
   return (
@@ -50,10 +90,10 @@ export default function Itinerary({ trip, update, remove }) {
           {days.map((d) => {
             const on = d === day;
             return (
-              <Press key={d} accessibilityLabel={`Day ${d}`} aria-selected={on} onPress={() => setSelected(d)}
+              <Press key={d} accessibilityLabel={tr('Day {n}', { n: d })} aria-selected={on} onPress={() => setSelected(d)}
                 style={{ width: 62, paddingVertical: 10, borderRadius: 16, alignItems: 'center', backgroundColor: on ? c.accent : c.card }}>
                 <T variant="label" color={on ? c.onAccent : c.muted}>{weekday(d)}</T>
-                <T variant="heading" color={on ? c.onAccent : c.text}>{+d.slice(8)}</T>
+                <T variant="heading" color={on ? c.onAccent : c.text}>{digits(+d.slice(8))}</T>
                 <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: activitiesOn(trip, d).length ? (on ? c.onAccent : c.accent) : 'transparent' }} />
               </Press>
             );
@@ -63,32 +103,43 @@ export default function Itinerary({ trip, update, remove }) {
       <ScrollView contentContainerStyle={[ui.page, { paddingTop: 4 }]}>
         <Checks trip={trip} />
         <T variant="heading">
-          {day >= trip.start && day <= trip.end ? `Day ${days.filter((d) => d >= trip.start && d <= day).length}` : 'Outside trip dates'} · {shortDate(day)}
+          {day >= trip.start && day <= trip.end ? tr('Day {n}', { n: digits(days.filter((d) => d >= trip.start && d <= day).length) }) : tr('Outside trip dates')} · {shortDate(day)}
         </T>
         {items.map((a) => {
           const type = ACTIVITY_TYPES.find((t) => t.id === a.type) || ACTIVITY_TYPES[4];
           return (
             <View key={a.id} style={[ui.row, { alignItems: 'flex-start' }]}>
-              <T variant="label" muted style={{ width: 42, paddingTop: 20 }}>{a.time || '—'}</T>
+              <T variant="label" muted style={{ width: 42, paddingTop: 20 }}>{a.time ? digits(a.time) : '—'}</T>
               <Card style={[ui.grow, ui.row]}>
-                <Press accessibilityLabel={`Edit ${a.name}`} onPress={() => setEditing(a)} style={[ui.row, ui.grow]}>
+                <Press accessibilityLabel={tr('Edit {name}', { name: a.name })} onPress={() => setEditing(a)} style={[ui.row, ui.grow]}>
                   <View style={[ui.badge, { backgroundColor: c.soft }]}><Icon name={type.icon} size={19} color={c.accent} /></View>
                   <View style={ui.grow}>
                     <T variant="strong">{a.name}</T>
                     {!!a.place && <T muted>{a.place}</T>}
                   </View>
                 </Press>
+                {a.type === 'sight' && (
+                  <IconButton name="information-circle-outline" label={tr('About {name}', { name: a.place || a.name })} color={c.accent} onPress={() => setInfoOf(a)} />
+                )}
+                {a.type === 'food' && hasMenu(a) && (
+                  <IconButton name="reader-outline" label={tr('Menu of {name}', { name: a.name })} color={c.accent} onPress={() => setMenuOf(a)} />
+                )}
                 {!!a.place && (
-                  <IconButton name="navigate-outline" label={`Map of ${a.place}`} color={c.accent}
+                  <IconButton name="navigate-outline" label={tr('Map of {name}', { name: a.place })} color={c.accent}
                     onPress={() => Linking.openURL(mapUrl(a.place, trip.destination, Platform.OS))} />
                 )}
               </Card>
             </View>
           );
         })}
-        {items.length === 0 && <Empty icon="sunny-outline" title="A free day" text="Nothing planned yet. Add the first thing you want to do." />}
+        {items.length === 0 && <Empty icon="sunny-outline" title={tr("A free day")} text={tr("Nothing planned yet. Add the first thing you want to do.")} />}
       </ScrollView>
-      <Fab label="Add activity" onPress={() => setEditing({ day })} />
+      {infoOf && (
+        <InfoSheet activity={infoOf} destination={trip.destination} onClose={() => setInfoOf(null)}
+          onSave={(info) => update((t) => ({ ...t, activities: t.activities.map((a) => (a.id === infoOf.id ? { ...a, info } : a)) }))} />
+      )}
+      {menuOf && <MenuSheet activity={menuOf} onClose={() => setMenuOf(null)} />}
+      <Fab label={tr("Add activity")} onPress={() => setEditing({ day })} />
       {editing && (
         <ActivitySheet
           item={editing}
@@ -98,7 +149,7 @@ export default function Itinerary({ trip, update, remove }) {
             setEditing(null);
           }}
           onDelete={() => {
-            remove('Activity deleted', (t) => ({ ...t, activities: t.activities.filter((x) => x.id !== editing.id) }));
+            remove(tr('Activity deleted'), (t) => ({ ...t, activities: t.activities.filter((x) => x.id !== editing.id) }));
             setEditing(null);
           }}
         />

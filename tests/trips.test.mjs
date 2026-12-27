@@ -182,3 +182,93 @@ test('toman and rial, with their large amounts', () => {
   assert.equal(t.parseMoney('25000000000'), 2500000000000);
   assert.equal(t.parseMoney('1000000000000'), null);
 });
+
+test('expenses added before the friends can be split afterwards', () => {
+  const x = trip();
+  x.people = ['Me', 'Ana'];
+  x.expenses = [{ id: '1', cents: 900 }, { id: '2', cents: 100, noSplit: true }];
+  assert.equal(t.unsplitExpenses(x).length, 1);
+  const done = t.splitAll(x, 'Me');
+  assert.equal(t.unsplitExpenses(done).length, 0);
+  assert.deepEqual(t.settlements(done), [{ from: 'Ana', to: 'Me', cents: 450 }]);
+  assert.deepEqual(t.personTotals(done), [
+    { name: 'Me', paid: 900, share: 450, balance: 450 },
+    { name: 'Ana', paid: 0, share: 450, balance: -450 },
+  ]);
+});
+
+test('restaurant menus', () => {
+  const x = trip();
+  x.activities = [{ id: 'a', day: '2027-02-27', name: 'Dinner', type: 'food', menuPhotos: ['abc1.jpg'] }];
+  assert.ok(t.usedPhotos([x]).has('abc1.jpg'), 'menu photos must survive the cleanup');
+  assert.ok(t.hasMenu(x.activities[0]));
+  assert.equal(t.webLink('cafe.com/menu'), 'https://cafe.com/menu');
+  assert.equal(t.webLink('https://a.ir/m'), 'https://a.ir/m');
+  assert.equal(t.webLink('javascript:alert(1)'), null);
+  assert.equal(t.webLink('ask the waiter'), null);
+  assert.equal(t.readBackup(t.makeBackup([x])).length, 1);
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...x, activities: [{ ...x.activities[0], menuPhotos: ['../x.jpg'] }] }])));
+});
+
+test('place descriptions', async () => {
+  const wiki = await import('../src/wiki.js');
+  const found = wiki.readResults({ query: { pages: [
+    { index: 2, title: 'Second', extract: 'b' }, { index: 1, title: 'Colosseum', extract: ' a ' }, { index: 3, title: 'Empty', extract: '' },
+  ] } }, 'en');
+  assert.deepEqual(found.map((f) => [f.title, f.text]), [['Colosseum', 'a'], ['Second', 'b']]);
+  assert.deepEqual(wiki.readResults({}, 'en'), []);
+  assert.match(wiki.searchUrl('A&B Rome', 'en'), /gsrsearch=A%26B%20Rome/);
+  assert.equal(wiki.articleUrl({ title: 'Roman Forum', lang: 'evil.com/' }), 'https://en.wikipedia.org/wiki/Roman_Forum');
+  const x = trip();
+  x.activities = [{ id: 'a', day: '2027-02-27', name: 'x', info: { title: 't', text: 'x', lang: 'evil.com/' } }];
+  assert.throws(() => t.readBackup(t.makeBackup([x])));
+});
+
+test('every text has a Persian translation with the same blanks', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { FA } = await import('../src/fa.js');
+  const guide = await import('../src/guide.js');
+  const root = new URL('../', import.meta.url);
+  const files = ['App.js', ...readdirSync(new URL('src', root), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`)];
+  const keys = new Set([
+    ...[...t.ACTIVITY_TYPES, ...t.EXPENSE_TYPES, ...t.BOOKING_TYPES].map((o) => o.label),
+    ...t.SUGGESTIONS, ...guide.COUNTRIES.map(([name]) => name), ...Object.keys(guide.PHRASES),
+    'Itinerary', 'Budget', 'Packing', 'Bookings', 'Journal', 'Toman', 'Rial', 'police', 'ambulance', 'ambulance and fire', 'or',
+  ]);
+  for (const file of files) {
+    for (const m of readFileSync(new URL(file, root), 'utf8').matchAll(/\btr\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g)) {
+      keys.add((m[1] ?? m[2]).replace(/\\(.)/g, '$1'));
+    }
+  }
+  const blanks = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+  assert.deepEqual([...keys].filter((k) => !FA[k]), []);
+  assert.deepEqual([...keys].filter((k) => blanks(k) !== blanks(FA[k])), []);
+  for (const list of Object.values(guide.PHRASES)) assert.equal(list.length, guide.PHRASES.English.length);
+});
+
+test('Persian dates, numbers and typing', async () => {
+  const { setLanguage, tr } = await import('../src/i18n.js');
+  setLanguage('fa');
+  try {
+    assert.equal(t.shortDate('2027-01-08'), '۸ ژانویه');
+    assert.equal(t.formatMoney(185000000000, 'Toman'), '۱,۸۵۰,۰۰۰,۰۰۰ تومان');
+    assert.equal(t.parseMoney('۱۲۳۴٫۵'), 123450);
+    assert.equal(t.parseMoney('۱٬۵۰۰'), 150000);
+    assert.equal(t.formatTimeInput('۱۴۳۰'), '14:30');
+    assert.equal(t.tripStatus(trip(), '2027-02-26').label, 'فردا');
+    assert.equal(tr('Open {name}', { name: 'Rome' }), 'باز کردن \u2068Rome\u2069');
+    assert.equal(t.monthGrid(2027, 0, 6)[6], '2027-01-01'); // a Friday is the last column of a Saturday-first week
+  } finally {
+    setLanguage('en');
+  }
+  assert.equal(t.shortDate('2027-01-08'), '8 Jan');
+});
+
+test('place text is tidied', async () => {
+  const wiki = await import('../src/wiki.js');
+  const found = wiki.readResults({ query: { pages: [
+    { index: 1, title: 'Colosseum', extract: 'The Colosseum (Italian: Colosseo [x]; y) is old (r. 69 AD).' },
+    { index: 2, title: 'Colosseum (disambiguation)', extract: 'z' },
+  ] } }, 'en');
+  assert.deepEqual(found.map((f) => f.text), ['The Colosseum is old (r. 69 AD).']);
+});
