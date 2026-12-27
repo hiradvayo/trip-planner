@@ -32,6 +32,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Show places near you."
+        }
       ]
     ]
   }

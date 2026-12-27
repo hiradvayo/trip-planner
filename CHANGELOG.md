@@ -2,6 +2,10 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.11 – 27 December 2026
+
+- Added the Explore tab: restaurants, cafés, museums, sights, parks and shopping near you or at your destination
+
 ## 1.0.10 – 27 December 2026
 
 - Persian mode now uses the Shamsi calendar, in the date picker and everywhere a date appears

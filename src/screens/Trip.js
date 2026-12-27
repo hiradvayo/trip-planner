@@ -7,6 +7,7 @@ import { dateRange, today, tripStatus } from '../trips';
 import { Icon, IconButton, Press, T, ui } from '../ui';
 import Bookings from './Bookings';
 import Budget from './Budget';
+import Explore from './Explore';
 import Itinerary from './Itinerary';
 import Journal from './Journal';
 import Packing from './Packing';
@@ -15,6 +16,7 @@ import TripPack from '../TripPack';
 
 const TABS = [
   { name: 'Itinerary', icon: 'calendar', Screen: Itinerary },
+  { name: 'Explore', icon: 'compass', Screen: Explore },
   { name: 'Budget', icon: 'wallet', Screen: Budget },
   { name: 'Packing', icon: 'briefcase', Screen: Packing },
   { name: 'Bookings', icon: 'document-text', Screen: Bookings },
@@ -76,7 +78,7 @@ export default function Trip({ trip, update, remove, onBack, onEdit, onShare, on
           return (
             <Press key={t.name} accessibilityRole="tab" aria-selected={on} onPress={() => setTab(t.name)} style={{ flex: 1, alignItems: 'center', gap: 2, paddingBottom: 8 }}>
               <Icon name={on ? t.icon : `${t.icon}-outline`} size={22} color={on ? c.accent : c.muted} />
-              <T variant="label" color={on ? c.accent : c.muted}>{tr(t.name)}</T>
+              <T variant="label" color={on ? c.accent : c.muted} style={{ fontSize: 11 }} numberOfLines={1}>{tr(t.name)}</T>
             </Press>
           );
         })}

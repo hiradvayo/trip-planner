@@ -12,6 +12,7 @@ Which file to open for each part of the app.
 | New trip, edit trip | [src/TripSheet.js](../src/TripSheet.js), [src/Calendar.js](../src/Calendar.js) |
 | An open trip and its tabs | [src/screens/Trip.js](../src/screens/Trip.js) |
 | Itinerary | [src/screens/Itinerary.js](../src/screens/Itinerary.js) |
+| Explore | [src/screens/Explore.js](../src/screens/Explore.js) |
 | Things to check | [src/screens/Checks.js](../src/screens/Checks.js) |
 | Budget | [src/screens/Budget.js](../src/screens/Budget.js) |
 | Splitting costs | [src/screens/Split.js](../src/screens/Split.js) |
@@ -35,6 +36,8 @@ Which file to open for each part of the app.
 | Shamsi calendar | [src/jalali.js](../src/jalali.js) |
 | Language, Persian digits | [src/i18n.js](../src/i18n.js), [src/fa.js](../src/fa.js) |
 | Wikipedia lookup | [src/wiki.js](../src/wiki.js) |
+| Places from OpenStreetMap | [src/places.js](../src/places.js) |
+| Your location | [src/location.js](../src/location.js), [src/location.web.js](../src/location.web.js) |
 | Saving, picking and sharing files | [src/files.js](../src/files.js), [src/files.web.js](../src/files.web.js) |
 | Journal photos | [src/photos.js](../src/photos.js), [src/photos.web.js](../src/photos.web.js) |
 | Reminders | [src/reminders.js](../src/reminders.js), [src/reminders.web.js](../src/reminders.web.js) |

@@ -4,7 +4,7 @@
 
 **Start here:** [Install](#install) · [Make your first trip](#make-your-first-trip)
 
-**Plan:** [Itinerary](#itinerary) · [Trip check](#trip-check) · [Budget and splitting costs](#budget-and-splitting-costs) · [Packing](#packing) · [Bookings](#bookings) · [Trip pack](#trip-pack) · [Restaurant menus](#restaurant-menus) · [About a sight](#about-a-sight)
+**Plan:** [Itinerary](#itinerary) · [Trip check](#trip-check) · [Budget and splitting costs](#budget-and-splitting-costs) · [Packing](#packing) · [Bookings](#bookings) · [Trip pack](#trip-pack) · [Restaurant menus](#restaurant-menus) · [About a sight](#about-a-sight) · [Explore](#explore)
 
 **Language:** [English and Persian](#language)
 
@@ -65,6 +65,16 @@ Add an activity, choose **Food**, and you can save the restaurant's menu: a link
 ## About a sight
 
 Tap the **ⓘ** button on a **Sight** activity to read a few lines about the place from Wikipedia. The first time needs internet; after that it is saved. If it found the wrong place, pick another from the list.
+
+## Explore
+
+Open a trip and tap the **Explore** tab to find restaurants, cafés, museums, sights, parks and shopping.
+
+1. Tap **Near me**, or **In …** with your destination to look before you travel.
+2. Choose the kind of place.
+3. Tap **Add to plan** to put a place on one of your days, or **Map and ratings** to see it on a map.
+
+It needs internet. Well known places come first. The app has no star ratings of its own, so check the map for those. The information comes from OpenStreetMap and may be incomplete or out of date.
 
 ## Language
 

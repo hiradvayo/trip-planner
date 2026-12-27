@@ -231,9 +231,9 @@ test('every text has a Persian translation with the same blanks', async () => {
   const root = new URL('../', import.meta.url);
   const files = ['App.js', ...readdirSync(new URL('src', root), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`)];
   const keys = new Set([
-    ...[...t.ACTIVITY_TYPES, ...t.EXPENSE_TYPES, ...t.BOOKING_TYPES].map((o) => o.label),
+    ...[...t.ACTIVITY_TYPES, ...t.EXPENSE_TYPES, ...t.BOOKING_TYPES, ...(await import('../src/places.js')).PLACE_TYPES].map((o) => o.label),
     ...t.SUGGESTIONS, ...guide.COUNTRIES.map(([name]) => name), ...Object.keys(guide.PHRASES),
-    'Itinerary', 'Budget', 'Packing', 'Bookings', 'Journal', 'Toman', 'Rial', 'police', 'ambulance', 'ambulance and fire', 'or',
+    'Itinerary', 'Explore', 'Budget', 'Packing', 'Bookings', 'Journal', 'Toman', 'Rial', 'police', 'ambulance', 'ambulance and fire', 'or',
   ]);
   for (const file of files) {
     for (const m of readFileSync(new URL(file, root), 'utf8').matchAll(/\btr\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g)) {

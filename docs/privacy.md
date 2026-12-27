@@ -9,6 +9,7 @@ Your trips are saved on your device. There is no account, no ads and no tracking
 | Trips, expenses, bookings, passport expiry date, notes | On your device |
 | Journal and menu photos (Android app) | A copy inside the app's own storage |
 | Text about a sight | Saved on your device after you ask for it |
+| Your location | Used by Explore when you ask, and not saved |
 | Pasted booking text | Read on your device; only the fields you save are kept |
 
 On Android, your phone's own backup (such as Google backup) may copy the app's data to your account, if you have it switched on.
@@ -18,6 +19,7 @@ On Android, your phone's own backup (such as Google backup) may copy the app's d
 Only when you choose it:
 
 - **About this place** sends the place name and your destination to Wikipedia, only when you tap it. Like any website, Wikipedia also sees your internet address.
+- **Explore** sends your location, rounded to about 100 metres, or your destination's name to OpenStreetMap's services (Nominatim and Overpass). This happens only after you tap **Near me** or **In …**. They also see your internet address.
 - **Open menu link** opens the web address you saved.
 - **Directions** opens your maps app or Google Maps with that place and your destination.
 - **Share** sends the text to the app you pick. A shared itinerary leaves out booking codes.
