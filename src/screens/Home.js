@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { digits, isRTL, tr } from '../i18n';
 import { useTheme } from '../theme';
 import { budgetSummary, dateRange, formatMoney, tripStatus } from '../trips';
-import { Button, Card, Empty, Fab, Icon, IconButton, Press, T, ui } from '../ui';
+import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Press, Sheet, T, ui } from '../ui';
 
 function Hero({ trip, onPress }) {
   const packed = trip.packing.filter((i) => i.done).length;
@@ -48,8 +49,9 @@ function Row({ trip, onPress }) {
   );
 }
 
-export default function Home({ trips, onOpen, onNew, onBackup, onLanguage }) {
+export default function Home({ trips, onOpen, onNew, onBackup, onLanguage, theme, onTheme }) {
   const c = useTheme();
+  const [appearance, setAppearance] = useState(false);
   const upcoming = trips.filter((t) => !tripStatus(t).past).sort((a, b) => a.start.localeCompare(b.start));
   const past = trips.filter((t) => tripStatus(t).past).sort((a, b) => b.start.localeCompare(a.start));
   const [next, ...later] = upcoming;
@@ -64,15 +66,16 @@ export default function Home({ trips, onOpen, onNew, onBackup, onLanguage }) {
   return (
     <View style={ui.grow}>
       <ScrollView contentContainerStyle={ui.page}>
-        <View style={[ui.row, { alignItems: 'flex-start' }]}>
-          <View style={ui.grow}>
-            <T variant="title">{tr("Your trips")}</T>
-            <T muted>{tr("Plan the days, watch the budget, pack it all.")}</T>
-          </View>
+        <View style={[ui.row, { justifyContent: 'flex-end', gap: 8 }]}>
           <Press accessibilityLabel={tr('Change language')} onPress={onLanguage} style={[ui.chip, { backgroundColor: c.soft }]}>
             <T variant="label">{isRTL() ? 'English' : 'فارسی'}</T>
           </Press>
-          <IconButton name="cloud-download-outline" label={tr("Backup and restore")} onPress={onBackup} />
+          <IconButton name="contrast-outline" label={tr('Appearance')} onPress={() => setAppearance(true)} />
+          <IconButton name="cloud-download-outline" label={tr('Backup and restore')} onPress={onBackup} />
+        </View>
+        <View>
+          <T variant="title">{tr('Your trips')}</T>
+          <T muted>{tr('Plan the days, watch the budget, pack it all.')}</T>
         </View>
         {next && <Hero trip={next} onPress={() => onOpen(next.id)} />}
         {section(tr('Later'), later)}
@@ -84,6 +87,16 @@ export default function Home({ trips, onOpen, onNew, onBackup, onLanguage }) {
         )}
       </ScrollView>
       {trips.length > 0 && <Fab label={tr("New trip")} onPress={onNew} />}
+      {appearance && (
+        <Sheet title={tr('Appearance')} onClose={() => setAppearance(false)}>
+          <Chips value={theme} onChange={onTheme} options={[
+            { id: 'auto', label: tr('Automatic'), icon: 'phone-portrait-outline' },
+            { id: 'light', label: tr('Light'), icon: 'sunny-outline' },
+            { id: 'dark', label: tr('Dark'), icon: 'moon-outline' },
+          ]} />
+          <T muted>{tr('Automatic follows the setting on your phone or computer.')}</T>
+        </Sheet>
+      )}
     </View>
   );
 }

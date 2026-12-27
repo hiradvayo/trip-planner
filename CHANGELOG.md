@@ -2,6 +2,10 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.12 – 27 December 2026
+
+- Added a button to choose light, dark or automatic appearance
+
 ## 1.0.11 – 27 December 2026
 
 - Added the Explore tab: restaurants, cafés, museums, sights, parks and shopping near you or at your destination

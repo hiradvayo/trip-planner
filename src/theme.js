@@ -9,4 +9,11 @@ const dark = {
   soft: '#1F2831', accent: '#2DD4BF', onAccent: '#042F2A', danger: '#F97066', backdrop: 'rgba(0,0,0,0.65)',
 };
 
-export const useTheme = () => (useColorScheme() === 'dark' ? dark : light);
+// 'auto' follows the device; 'light' and 'dark' are the user's own choice.
+let choice = 'auto';
+export const setThemeChoice = (next) => { choice = next === 'light' || next === 'dark' ? next : 'auto'; };
+
+export const useTheme = () => {
+  const device = useColorScheme();
+  return (choice === 'auto' ? device : choice) === 'dark' ? dark : light;
+};

@@ -27,6 +27,13 @@ export const FA = {
   'Restore from a file': 'بازیابی از فایل',
   'Photos are not included in the file. Restoring adds the trips in the file. A trip you already have is replaced by the saved copy.': 'عکس‌ها در فایل نیستند. بازیابی، سفرهای داخل فایل را اضافه می‌کند و سفری که از قبل دارید با نسخهٔ ذخیره‌شده جایگزین می‌شود.',
 
+  // appearance
+  'Appearance': 'ظاهر برنامه',
+  'Automatic': 'خودکار',
+  'Light': 'روشن',
+  'Dark': 'تیره',
+  'Automatic follows the setting on your phone or computer.': 'حالت خودکار از تنظیم گوشی یا رایانه پیروی می‌کند.',
+
   // home and trip form
   'Your trips': 'سفرهای شما',
   'Plan the days, watch the budget, pack it all.': 'روزها را بچینید، بودجه را ببینید، چمدان را ببندید.',

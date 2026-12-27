@@ -10,17 +10,20 @@ import { removeUnusedPhotos } from './src/photos';
 import { askPermission, remindersSupported, syncReminders } from './src/reminders';
 import Home from './src/screens/Home';
 import Trip from './src/screens/Trip';
-import { useTheme } from './src/theme';
+import { setThemeChoice, useTheme } from './src/theme';
 import { mergeTrips, newTrip, normalize, shareText, usedPhotos } from './src/trips';
 import { Press, Sheet, T, ui } from './src/ui';
 import TripSheet from './src/TripSheet';
 
 const KEY = 'trips-v1';
 const LANGUAGE_KEY = 'language';
+const THEME_KEY = 'theme';
 // The app mirrors itself for Persian, so the phone's own setting must not mirror it too.
 I18nManager.allowRTL(false);
 
 function Planner() {
+  const [theme, setTheme] = useState('auto');
+  setThemeChoice(theme); // before any colours are read
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const [trips, setTrips] = useState(null); // null until loaded, so we never save over stored trips
@@ -40,6 +43,16 @@ function Planner() {
     document.documentElement.lang = language;
   }, [language, direction]);
 
+  // The browser page behind the app must match, or its edges show the other colour.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.body.style.backgroundColor = c.bg;
+  }, [c.bg]);
+
+  const switchTheme = (next) => {
+    setTheme(next);
+    AsyncStorage.setItem(THEME_KEY, next).catch(() => {});
+  };
+
   const switchLanguage = () => {
     const next = language === 'en' ? 'fa' : 'en';
     setChosen(next);
@@ -48,6 +61,7 @@ function Planner() {
 
   useEffect(() => {
     AsyncStorage.getItem(LANGUAGE_KEY).then((saved) => saved && setChosen(saved)).catch(() => {});
+    AsyncStorage.getItem(THEME_KEY).then((saved) => saved && setTheme(saved)).catch(() => {});
     AsyncStorage.getItem(KEY)
       .then((saved) => {
         const loaded = saved ? JSON.parse(saved).map(normalize) : [];
@@ -136,7 +150,8 @@ function Planner() {
             onShare={share} onRemind={toggleReminders} />
         ) : (
           <View style={[ui.grow, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-            {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} onLanguage={switchLanguage} />}
+            {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} onLanguage={switchLanguage}
+              theme={theme} onTheme={switchTheme} />}
           </View>
         )}
       </KeyboardAvoidingView>

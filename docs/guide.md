@@ -199,7 +199,7 @@ There is no account, so devices do not sync. Use [backup and restore](#backup-an
 Yes, if you uninstall the app or clear your browser's data. Make a backup first.
 
 **Where is dark mode?**
-The app follows your device's setting.
+The app follows your device's setting. To choose yourself, tap the half-circle button on the first screen and pick **Light**, **Dark** or **Automatic**.
 
 **Something does not work.**
 [Tell us here](https://github.com/hiradvayo/trip-planner/issues/new/choose). Please do not post booking codes or your backup file.
