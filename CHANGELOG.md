@@ -2,6 +2,12 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.13 – 27 December 2026
+
+- Explore has hotels, with their star class where the map lists it
+- Explore says where distances start, and can measure from your hotel
+- "Ratings and comments" opens a place's reviews on Google Maps
+
 ## 1.0.12 – 27 December 2026
 
 - Added a button to choose light, dark or automatic appearance

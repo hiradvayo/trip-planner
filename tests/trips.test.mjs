@@ -299,3 +299,9 @@ test('typed Shamsi dates', async () => {
   assert.equal(findDate('18 دی 1405'), '2027-01-08');
   assert.equal(t.whenLabel('2027-01-08 14:00'), '2027-01-08 14:00');
 });
+
+test('the chosen hotel survives a backup, and a broken one is refused', () => {
+  const stay = { ...trip(), base: { name: 'Hotel', for: 'x', lat: 51.5, lon: -0.1 } };
+  assert.deepEqual(t.readBackup(t.makeBackup([stay]))[0].base, stay.base);
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...stay, base: { name: 'Hotel', for: 'x', lat: 'north' } }])));
+});

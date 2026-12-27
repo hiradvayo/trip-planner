@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, ScrollView, View } from 'react-native';
-import { getLanguage, tr, translated } from '../i18n';
+import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
+import { digits, getLanguage, tr, translated } from '../i18n';
 import { currentPosition } from '../location';
-import { PLACE_TYPES, distanceLabel, findHere, findPlaces, findTown, placeMapUrl } from '../places';
+import { PLACE_TYPES, distanceLabel, findHere, findPlaces, findTown, reviewsUrl } from '../places';
 import { useTheme } from '../theme';
 import { newId, shortDate, today, tripDays, weekday, webLink } from '../trips';
 import { Button, Card, Chips, Empty, Icon, Press, Sheet, T, ui } from '../ui';
@@ -39,25 +39,30 @@ export default function Explore({ trip, update }) {
   const [adding, setAdding] = useState(null);
   const [note, setNote] = useState(null);
   const latest = useRef(0); // only the newest search may show its result
+  // The hotel distances start from, if the user chose one for this destination.
+  const base = trip.base?.for === trip.destination ? trip.base : null;
+  const booked = trip.bookings.find((b) => b.type === 'hotel' && b.address?.trim());
   const found = useRef({}); // keeps earlier results, to go easy on the free map service
 
   // Nothing is sent, and location is not asked for, until the user taps.
-  async function show(source, kind, known) {
+  async function show(source, kind, known, stay = base) {
     const run = ++latest.current;
     const current = () => run === latest.current;
     setWhere(source);
     setType(kind);
     setNote(null);
     setStatus('loading');
+    if (!known) setSpot(null);
     try {
       const lang = getLanguage();
       let center = known;
       if (!center) {
         center = source === 'near' ? await findHere(await currentPosition(), lang) : await findTown(trip.destination, lang);
         if (!center) throw new Error('unknown');
+        if (source === 'trip' && stay) center = { ...center, lat: stay.lat, lon: stay.lon, stay: stay.name };
       }
       if (!current()) return;
-      setSpot(center);
+      setSpot({ ...center, source });
       const key = `${center.lat},${center.lon},${kind.id}`;
       const list = found.current[key] || (await findPlaces(kind, center, lang));
       found.current[key] = list;
@@ -68,6 +73,30 @@ export default function Explore({ trip, update }) {
       if (current()) setStatus(problemFor(e));
     }
   }
+
+  // Distances in the destination then start at this hotel, or at the town centre again when null.
+  function stayAt(stay) {
+    const next = stay ? { name: stay.name, lat: stay.lat, lon: stay.lon, for: trip.destination } : undefined;
+    update((t) => ({ ...t, base: next }));
+    setNote(null);
+    show('trip', type, null, next || null);
+  }
+
+  async function useBooking() {
+    setNote(null);
+    try {
+      const found = await findTown(booked.address, getLanguage());
+      if (!found) return setNote(tr('That address was not found on the map.'));
+      stayAt({ name: booked.title, lat: found.lat, lon: found.lon });
+    } catch (e) {
+      setNote(PROBLEMS[problemFor(e)]());
+    }
+  }
+
+  const startsAt = !spot ? '' : spot.source === 'near'
+    ? tr('Distances are straight lines from where you are now.')
+    : spot.stay ? tr('Distances are straight lines from {name}.', { name: spot.stay })
+      : tr('Distances are straight lines from the centre of {name}, not from your hotel.', { name: trip.destination });
 
   function add(day) {
     const place = adding;
@@ -99,7 +128,7 @@ export default function Explore({ trip, update }) {
         <Chips options={translated(PLACE_TYPES)} value={type.id}
           onChange={(id) => {
             const kind = PLACE_TYPES.find((p) => p.id === id);
-            if (where) show(where, kind, spot);
+            if (where) show(where, kind, spot?.source === where ? spot : null);
             else setType(kind);
           }} />
         {note && <T color={c.accent}>{note}</T>}
@@ -110,13 +139,21 @@ export default function Explore({ trip, update }) {
         {PROBLEMS[status] && (
           <Card>
             <T muted>{PROBLEMS[status]()}</T>
-            <Button soft title={tr('Try again')} onPress={() => show(where, type, status === 'unknown' ? null : spot)} />
+            <Button soft title={tr('Try again')} onPress={() => show(where, type, spot?.source === where ? spot : null)} />
           </Card>
         )}
         {status === 'ready' && (
           <>
             <T variant="heading">{[spot.town, spot.country].filter(Boolean).join(getLanguage() === 'fa' ? '، ' : ', ')}</T>
-            <T muted>{tr('Well known places come first. Open a place in the map to see its ratings.')}</T>
+            <T muted>{startsAt}</T>
+            {spot.source === 'trip' && !!spot.stay && (
+              <Button soft title={tr('Measure from the centre instead')} onPress={() => stayAt(null)} />
+            )}
+            {spot.source === 'trip' && !!booked && spot.stay !== booked.title && (
+              <Button soft icon="bed-outline" title={tr('Measure from {name}', { name: booked.title })} onPress={useBooking} />
+            )}
+            <T muted>{tr('Well known places come first. "Ratings and comments" opens Google Maps.')}</T>
+            {type.id === 'hotel' && <T muted>{tr('Stars are the official hotel class, not guest ratings. Not every hotel lists them.')}</T>}
             {places.length === 0 && <Empty icon="search-outline" title={tr('Nothing found here')} text={tr('Try another kind of place.')} />}
             {places.map((p) => (
               <Card key={p.id}>
@@ -125,6 +162,7 @@ export default function Explore({ trip, update }) {
                   <View style={ui.grow}>
                     <T variant="strong">{p.name}</T>
                     {!!p.localName && <T muted>{p.localName}</T>}
+                    {p.stars > 0 && <T color={c.accent}>{'★'.repeat(p.stars)} {tr('{n}-star hotel', { n: digits(p.stars) })}</T>}
                     <T muted>{[distanceLabel(p.km), p.cuisine].filter(Boolean).join(' · ')}</T>
                     {!!p.address && <T muted>{p.address}</T>}
                     {!!p.hours && <T variant="label" muted>{p.hours}</T>}
@@ -135,10 +173,16 @@ export default function Explore({ trip, update }) {
                     <Icon name="add" size={15} color={c.onAccent} />
                     <T variant="label" color={c.onAccent}>{tr('Add to plan')}</T>
                   </Press>
-                  <Press accessibilityLabel={tr('Map of {name}', { name: p.name })} onPress={() => Linking.openURL(placeMapUrl(p, spot.town, Platform.OS))} style={[ui.chip, { backgroundColor: c.soft }]}>
+                  <Press accessibilityLabel={tr('Ratings and comments for {name}', { name: p.name })} onPress={() => Linking.openURL(reviewsUrl(p, spot.town))} style={[ui.chip, { backgroundColor: c.soft }]}>
                     <Icon name="star-half-outline" size={15} color={c.accent} />
-                    <T variant="label">{tr('Map and ratings')}</T>
+                    <T variant="label">{tr('Ratings and comments')}</T>
                   </Press>
+                  {type.id === 'hotel' && spot.source === 'trip' && (
+                    <Press accessibilityLabel={tr('I am staying at {name}', { name: p.name })} onPress={() => { stayAt(p); setNote(tr('Distances now start at {name}.', { name: p.name })); }} style={[ui.chip, { backgroundColor: c.soft }]}>
+                      <Icon name="bed-outline" size={15} color={c.accent} />
+                      <T variant="label">{tr('I am staying here')}</T>
+                    </Press>
+                  )}
                   {!!webLink(p.website) && (
                     <Press onPress={() => Linking.openURL(webLink(p.website))} style={[ui.chip, { backgroundColor: c.soft }]}>
                       <Icon name="globe-outline" size={15} color={c.accent} />

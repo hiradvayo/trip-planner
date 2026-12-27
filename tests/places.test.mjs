@@ -23,7 +23,7 @@ test('well known places come first, chains and duplicates do not crowd them out'
 });
 
 test('queries, distances and privacy', () => {
-  const query = p.placesQuery(p.PLACE_TYPES[3], center);
+  const query = p.placesQuery(p.PLACE_TYPES.find((type) => type.id === 'sight'), center);
   assert.match(query, /nwr\["tourism"="attraction"\]\["name"\]\["wikidata"\]\(around:15000,29\.6,52\.53\)/);
   assert.match(query, /\(around:4000,29\.6,52\.53\);\);out tags center 250;$/);
   assert.ok(Math.abs(p.distanceKm({ lat: 0, lon: 0 }, { lat: 1, lon: 0 }) - 111.2) < 0.2);
@@ -31,11 +31,23 @@ test('queries, distances and privacy', () => {
   assert.equal(p.distanceLabel(2.345), '2.3 km');
   assert.equal(p.roughly(29.6060218), 29.606);
   assert.equal(p.townOf({ village: 'Abyaneh', county: 'x' }), 'Abyaneh');
-  assert.match(p.placeMapUrl({ name: 'A&B', lat: 1, lon: 2 }, 'Rome', 'web'), /google\.com.*A%26B%2C%20Rome/);
+  assert.match(p.reviewsUrl({ name: 'A&B' }, 'Rome'), /google\.com.*A%26B%2C%20Rome/);
 });
 
 test('names and cuisines read cleanly', () => {
   const [place] = p.readPlaces({ elements: [node(1, { name: 'pan divino', 'name:en': 'Pan Divino', cuisine: 'italian;fine_dining' })] }, center, 'en');
   assert.equal(place.localName, '');
   assert.equal(place.cuisine, 'Italian, Fine dining');
+});
+
+test('hotels show their star class, and chains are not pushed down', () => {
+  const hotel = (id, name, tags) => node(id, { name, tourism: 'hotel', ...tags });
+  const list = p.readPlaces({ elements: [
+    hotel(1, 'Plain', {}),
+    hotel(2, 'Chain', { brand: 'Chain', stars: '4S', website: 'x' }),
+    hotel(3, 'Odd', { stars: '9' }),
+    node(4, { name: 'Cafe', stars: '3' }),
+  ] }, center, 'en');
+  assert.equal(list[0].name, 'Chain');
+  assert.deepEqual(Object.fromEntries(list.map((x) => [x.name, x.stars])), { Chain: 4, Plain: 0, Odd: 0, Cafe: 0 });
 });

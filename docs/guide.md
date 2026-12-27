@@ -68,13 +68,15 @@ Tap the **ⓘ** button on a **Sight** activity to read a few lines about the pla
 
 ## Explore
 
-Open a trip and tap the **Explore** tab to find restaurants, cafés, museums, sights, parks and shopping.
+Open a trip and tap the **Explore** tab to find restaurants, cafés, hotels, museums, sights, parks and shopping.
 
 1. Tap **Near me**, or **In …** with your destination to look before you travel.
 2. Choose the kind of place.
-3. Tap **Add to plan** to put a place on one of your days, or **Map and ratings** to see it on a map.
+3. Tap **Add to plan** to put a place on one of your days, or **Ratings and comments** to read what people say on Google Maps.
 
-It needs internet. Well known places come first. The app has no star ratings of its own, so check the map for those. The information comes from OpenStreetMap and may be incomplete or out of date.
+**Where distances start:** **Near me** measures from where you are. **In …** measures from the centre of the town until you choose your hotel: tap **I am staying here** on a hotel, or **Measure from …** if your hotel booking has an address. Distances are straight lines, not walking routes.
+
+It needs internet. Well known places come first. Hotel stars are the official class, not guest ratings, and many hotels have none listed. The app does not show guest ratings or comments itself. The information comes from OpenStreetMap and may be incomplete or out of date.
 
 ## Language
 

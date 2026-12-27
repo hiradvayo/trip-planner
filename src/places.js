@@ -5,6 +5,7 @@ import { digits, tr } from './i18n.js';
 export const PLACE_TYPES = [
   { id: 'restaurant', label: 'Restaurants', icon: 'restaurant', activity: 'food', filters: ['["amenity"="restaurant"]'], near: 2000, far: 8000 },
   { id: 'cafe', label: 'Cafés', icon: 'cafe', activity: 'food', filters: ['["amenity"="cafe"]'], near: 2000, far: 8000 },
+  { id: 'hotel', label: 'Hotels', icon: 'bed', activity: 'stay', filters: ['["tourism"="hotel"]', '["tourism"="hostel"]', '["tourism"="guest_house"]'], near: 2000, far: 6000 },
   { id: 'museum', label: 'Museums', icon: 'business', activity: 'sight', filters: ['["tourism"="museum"]'], near: 10000, far: 20000 },
   { id: 'sight', label: 'Sights', icon: 'camera', activity: 'sight', filters: ['["tourism"="attraction"]', '["historic"]["wikidata"]'], near: 4000, far: 15000 },
   { id: 'park', label: 'Parks', icon: 'leaf', activity: 'sight', filters: ['["leisure"="park"]'], near: 4000, far: 12000 },
@@ -56,6 +57,14 @@ export function placesQuery(type, { lat, lon }) {
   return `[out:json][timeout:25];(${set('["wikidata"]', type.far)});out tags center 60;(${set('', type.near)});out tags center 250;`;
 }
 
+const isLodging = (tags) => ['hotel', 'hostel', 'guest_house'].includes(tags.tourism);
+
+// The official class of a hotel (1 to 5), which is not a guest rating. 0 when the map does not say.
+export function starClass(tags) {
+  const stars = isLodging(tags) ? parseInt(tags.stars, 10) : 0;
+  return stars >= 1 && stars <= 5 ? stars : 0;
+}
+
 export function fameScore(tags) {
   const names = Object.keys(tags).filter((key) => key.startsWith('name:')).length;
   return Math.min(names, 30) / 3
@@ -63,7 +72,8 @@ export function fameScore(tags) {
     + (tags.wikidata ? 2 : 0)
     + (tags.website || tags['contact:website'] ? 1 : 0)
     + (tags.opening_hours ? 1 : 0)
-    - (tags.brand ? 3 : 0); // chains are not what a visitor is looking for
+    + starClass(tags) / 2
+    - (tags.brand && !isLodging(tags) ? 3 : 0); // food chains are not what a visitor is looking for, hotel chains are fine
 }
 
 export function distanceKm(a, b) {
@@ -95,6 +105,7 @@ export function readPlaces(data, center, lang, limit = 25) {
       cuisine: (tags.cuisine || '').split(';').map((c) => c.replace(/_/g, ' ')).filter(Boolean).slice(0, 3)
         .map((c) => c[0].toUpperCase() + c.slice(1)).join(', '),
       hours: tags.opening_hours || '',
+      stars: starClass(tags),
       address: [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' '),
       website: tags.website || tags['contact:website'] || '',
     };
@@ -113,8 +124,6 @@ export async function findPlaces(type, center, lang) {
   return readPlaces(data, center, lang);
 }
 
-// Opens the place itself in a map, where ratings and photos can be seen.
-export const placeMapUrl = (place, town, os) => {
-  const query = encodeURIComponent(`${place.localName || place.name}, ${town}`);
-  return os === 'ios' ? `https://maps.apple.com/?q=${query}&ll=${place.lat},${place.lon}` : `https://www.google.com/maps/search/?api=1&query=${query}`;
-};
+// Opens the place on Google Maps, where guests' ratings and comments are.
+export const reviewsUrl = (place, town) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([place.localName || place.name, town].filter(Boolean).join(', '))}`;

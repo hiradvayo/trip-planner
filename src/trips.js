@@ -238,6 +238,7 @@ export function readBackup(text) {
     (t.packing || []).every((i) => isText(i.name)) &&
     (t.bookings || []).every((b) => isText(b.title)) &&
     (t.budget === undefined || Number.isInteger(t.budget)) &&
+    (t.base === undefined || (isText(t.base?.name) && isText(t.base.for) && Number.isFinite(t.base.lat) && Number.isFinite(t.base.lon))) &&
     ['currency', 'cover', 'passport', 'rate'].every((key) => t[key] === undefined || isText(t[key]));
   if (data?.app !== 'trip-planner' || !Array.isArray(data.trips) || !data.trips.every(valid)) {
     throw new Error('Not a Trip Planner backup');
