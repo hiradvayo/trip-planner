@@ -4,7 +4,7 @@ import { digits, getLanguage, tr, translated } from '../i18n';
 import { currentPosition } from '../location';
 import { PLACE_TYPES, distanceLabel, findHere, findPlaces, findTown, reviewsUrl } from '../places';
 import { useTheme } from '../theme';
-import { newId, shortDate, today, tripDays, weekday, webLink } from '../trips';
+import { geoKey, newId, shortDate, today, tripDays, weekday, webLink } from '../trips';
 import { Button, Card, Chips, Empty, Icon, Press, Sheet, T, ui } from '../ui';
 
 const PROBLEMS = {
@@ -102,7 +102,10 @@ export default function Explore({ trip, update }) {
     const place = adding;
     update((t) => ({
       ...t,
-      activities: [...t.activities, { id: newId(), day, time: '', name: place.name, place: place.localName || place.name, type: type.activity }],
+      activities: [...t.activities, {
+        id: newId(), day, time: '', name: place.name, place: place.localName || place.name, type: type.activity,
+        geo: { for: geoKey(place.localName || place.name, t.destination), lat: place.lat, lon: place.lon, hours: place.hours },
+      }],
     }));
     setAdding(null);
     setNote(tr('Added {name} to {day}.', { name: place.name, day: shortDate(day) }));

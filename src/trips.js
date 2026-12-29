@@ -209,7 +209,8 @@ export function hotelOf(trip) {
   const hotels = trip.bookings.filter((b) => b.type === 'hotel');
   const booked = hotels.find((b) => b.address?.trim()) || hotels.find((b) => b.title?.trim());
   if (!booked) return null;
-  return { name: booked.title, point: booked.address?.trim() || `${booked.title}, ${trip.destination}` };
+  const address = booked.address?.trim();
+  return { name: booked.title, point: address || `${booked.title}, ${trip.destination}`, query: address || booked.title };
 }
 
 // The day's planned places in time order. The hotel itself is not a stop.
@@ -226,6 +227,25 @@ export function routeUrl(from, places, destination, travelmode) {
   if (travelmode) params.push(`travelmode=${travelmode}`);
   return `https://www.google.com/maps/dir/?${params.join('&')}`;
 }
+
+// Where a place is, saved after looking it up. Renaming the place or the destination drops it.
+export const geoKey = (place, destination) => `${place.trim()}|${destination}`;
+export const geoOf = (activity, destination) => (activity.geo?.for === geoKey(activity.place || '', destination) ? activity.geo : null);
+
+// The hotel's position, if it is known.
+export function hotelSpot(trip) {
+  if (trip.base?.for === trip.destination) return { lat: trip.base.lat, lon: trip.base.lon };
+  const booked = hotelOf(trip);
+  return booked && trip.hotelGeo?.for === booked.point ? { lat: trip.hotelGeo.lat, lon: trip.hotelGeo.lon } : null;
+}
+
+// Stores what locate() found.
+export const withGeo = (trip, { center, hotelGeo, geos }) => ({
+  ...trip,
+  ...(center && { center }),
+  ...(hotelGeo && { hotelGeo }),
+  activities: trip.activities.map((a) => (geos[a.id] ? { ...a, geo: geos[a.id] } : a)),
+});
 
 // Directions from wherever you are now to a place.
 export const directionsTo = (point) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(point)}`;
@@ -249,6 +269,8 @@ export function readBackup(text) {
   const data = JSON.parse(text);
   const isDate = (d) => typeof d === 'string' && parseDate(d) !== null;
   const isText = (v) => typeof v === 'string';
+  const spotOk = (s) => s === undefined ||
+    (isText(s?.for) && Number.isFinite(s.lat) && Number.isFinite(s.lon) && (s.hours === undefined || isText(s.hours)));
   const valid = (t) =>
     t && typeof t.id === 'string' && typeof t.destination === 'string' && t.destination &&
     isDate(t.start) && isDate(t.end) && !tripError(t) &&
@@ -259,12 +281,14 @@ export function readBackup(text) {
       (key) => t[key] === undefined || (Array.isArray(t[key]) && t[key].every((x) => x && typeof x.id === 'string'))) &&
     (t.activities || []).every((a) => isDate(a.day) && isText(a.name) && /^$|^\d\d:\d\d$/.test(a.time ?? '') &&
       ['menu', 'menuLink'].every((key) => a[key] === undefined || isText(a[key])) &&
+      spotOk(a.geo) &&
       (a.info === undefined || (isText(a.info?.title) && isText(a.info?.text) && ['en', 'fa'].includes(a.info?.lang))) &&
       (a.menuPhotos === undefined || (Array.isArray(a.menuPhotos) && a.menuPhotos.every((p) => /^[a-z0-9]+\.[a-z]+$/.test(p))))) &&
     (t.expenses || []).every((e) => Number.isInteger(e.cents) && isText(e.name)) &&
     (t.packing || []).every((i) => isText(i.name)) &&
     (t.bookings || []).every((b) => isText(b.title)) &&
     (t.budget === undefined || Number.isInteger(t.budget)) &&
+    spotOk(t.center) && spotOk(t.hotelGeo) &&
     (t.base === undefined || (isText(t.base?.name) && isText(t.base.for) && Number.isFinite(t.base.lat) && Number.isFinite(t.base.lon))) &&
     ['currency', 'cover', 'passport', 'rate'].every((key) => t[key] === undefined || isText(t[key]));
   if (data?.app !== 'trip-planner' || !Array.isArray(data.trips) || !data.trips.every(valid)) {

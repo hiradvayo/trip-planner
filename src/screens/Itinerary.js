@@ -4,6 +4,7 @@ import { Image, Linking, Platform, ScrollView, View } from 'react-native';
 import Checks from './Checks';
 import InfoSheet from '../InfoSheet';
 import MenuSheet from '../MenuSheet';
+import PlanSheet from '../PlanSheet';
 import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
 import { ACTIVITY_TYPES, activitiesOn, dateParts, dayStops, formatTimeInput, hotelOf, MAX_STOPS, PHONE_BROWSER_STOPS, routeUrl, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
@@ -84,6 +85,7 @@ export default function Itinerary({ trip, update, remove }) {
   const [editing, setEditing] = useState(null);
   const [menuOf, setMenuOf] = useState(null);
   const [infoOf, setInfoOf] = useState(null);
+  const [planning, setPlanning] = useState(false);
   const items = activitiesOn(trip, day);
   const hotel = hotelOf(trip);
   const stops = dayStops(trip, day);
@@ -110,6 +112,7 @@ export default function Itinerary({ trip, update, remove }) {
         <T variant="heading">
           {day >= trip.start && day <= trip.end ? tr('Day {n}', { n: digits(days.filter((d) => d >= trip.start && d <= day).length) }) : tr('Outside trip dates')} · {shortDate(day)}
         </T>
+        {stops.length > 0 && <Button icon="shuffle-outline" title={tr('Plan this day')} onPress={() => setPlanning(true)} />}
         {stops.length > 0 && (hotel ? (
           <View style={{ gap: 6 }}>
             <Button soft icon="walk-outline" title={tr('Route for this day from {name}', { name: hotel.name })}
@@ -156,6 +159,7 @@ export default function Itinerary({ trip, update, remove }) {
         <InfoSheet activity={infoOf} destination={trip.destination} onClose={() => setInfoOf(null)}
           onSave={(info) => update((t) => ({ ...t, activities: t.activities.map((a) => (a.id === infoOf.id ? { ...a, info } : a)) }))} />
       )}
+      {planning && <PlanSheet trip={trip} day={day} update={update} remove={remove} onClose={() => setPlanning(false)} />}
       {menuOf && <MenuSheet activity={menuOf} onClose={() => setMenuOf(null)} />}
       <Fab label={tr("Add activity")} onPress={() => setEditing({ day })} />
       {editing && (

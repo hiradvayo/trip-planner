@@ -16,7 +16,14 @@ const TIMEOUT_MS = 30000;
 // Wikipedia and OpenStreetMap limit apps that do not say what they are. Browsers send their own name.
 const HEADERS = typeof document === 'undefined' ? { 'User-Agent': 'TripPlanner/1.0' } : {};
 
+// OpenStreetMap's search service allows one request a second.
+let nextSearch = 0;
 async function ask(url, options = {}) {
+  if (url.includes('nominatim')) {
+    const wait = nextSearch - Date.now();
+    nextSearch = Math.max(Date.now(), nextSearch) + 1100;
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -38,6 +45,19 @@ const NOMINATIM = 'https://nominatim.openstreetmap.org';
 export async function findTown(name, lang) {
   const [found] = await ask(`${NOMINATIM}/search?q=${encodeURIComponent(name)}&format=jsonv2&limit=1&addressdetails=1&accept-language=${lang}`);
   return found ? spot(found, +found.lat, +found.lon) : null;
+}
+
+// Where a named place in the destination is, with its opening hours when the map has them.
+export async function findSpot(place, destination, center, lang) {
+  const search = `${NOMINATIM}/search?format=jsonv2&limit=1&extratags=1&accept-language=${lang}`;
+  let [found] = await ask(`${search}&q=${encodeURIComponent(`${place}, ${destination}`)}`);
+  if (!found && center) {
+    const box = [center.lon - 0.5, center.lat + 0.35, center.lon + 0.5, center.lat - 0.35].join(',');
+    [found] = await ask(`${search}&bounded=1&viewbox=${box}&q=${encodeURIComponent(place)}`);
+  }
+  if (!found) return null;
+  const spot = { lat: +found.lat, lon: +found.lon, hours: found.extratags?.opening_hours || '' };
+  return center && distanceKm(center, spot) > 60 ? null : spot; // a namesake far away is the wrong place
 }
 
 // About 100 metres is enough to suggest places, so the exact position is never sent.

@@ -51,13 +51,22 @@ function readRule(rule) {
   return set && { open, matches: (d) => set.has((d.getUTCDay() + 6) % 7) };
 }
 
+const parsed = new Map(); // the planner asks about the same hours thousands of times
+function rulesOf(text) {
+  if (!parsed.has(text)) {
+    const rules = text.split(';').map((r) => r.trim()).filter(Boolean).map(readRule);
+    parsed.set(text, rules.length && rules.every(Boolean) ? rules : null);
+  }
+  return parsed.get(text);
+}
+
 // The opening times on a date as [from, to] minutes; [] means closed; null means unknown.
 export function openRanges(text, iso) {
   const clean = (text || '').trim();
   if (!clean) return null;
   if (clean === '24/7') return [[0, 1440]];
-  const rules = clean.split(';').map((r) => r.trim()).filter(Boolean).map(readRule);
-  if (!rules.length || rules.some((r) => !r)) return null;
+  const rules = rulesOf(clean);
+  if (!rules) return null;
   const date = new Date(`${iso}T00:00:00Z`);
   let result = [];
   for (const rule of rules) if (rule.matches(date)) result = rule.open;

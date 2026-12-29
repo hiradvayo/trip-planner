@@ -310,7 +310,7 @@ test('directions start at the chosen hotel, then a booked one', () => {
   const x = { ...trip(), destination: 'London', bookings: [] };
   assert.equal(t.hotelOf(x), null);
   x.bookings = [{ id: 'f', type: 'flight', title: 'Flight' }, { id: 'h', type: 'hotel', title: 'Grand' }];
-  assert.deepEqual(t.hotelOf(x), { name: 'Grand', point: 'Grand, London' });
+  assert.deepEqual(t.hotelOf(x), { name: 'Grand', point: 'Grand, London', query: 'Grand' });
   x.bookings[1].address = '1 Example Road';
   assert.equal(t.hotelOf(x).point, '1 Example Road');
   x.base = { name: 'Ritz', for: 'London', lat: 51.5, lon: -0.14 };
@@ -346,4 +346,19 @@ test('the way back starts from wherever you are', () => {
   const url = new URL(t.directionsTo('51.5,-0.14'));
   assert.equal(url.searchParams.get('destination'), '51.5,-0.14');
   assert.equal(url.searchParams.has('origin'), false);
+});
+
+test('looked up positions are saved, survive a backup, and drop when the place changes', () => {
+  const day = '2027-02-27';
+  const x = { ...trip(), destination: 'London', bookings: [], activities: [{ id: 'a', day, name: 'x', place: 'Tate', type: 'sight' }] };
+  const geo = { for: t.geoKey('Tate', 'London'), lat: 51.5, lon: -0.1, hours: '24/7' };
+  const saved = t.withGeo(x, { geos: { a: geo }, center: { for: 'London', lat: 51.5, lon: -0.12 }, missing: [] });
+  assert.deepEqual(t.geoOf(saved.activities[0], 'London'), geo);
+  assert.equal(t.geoOf({ ...saved.activities[0], place: 'Big Ben' }, 'London'), null);
+  assert.equal(t.geoOf(saved.activities[0], 'Paris'), null);
+  assert.deepEqual(t.readBackup(t.makeBackup([saved]))[0].activities[0].geo, geo);
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...saved, hotelGeo: { for: 'h', lat: 'x', lon: 0 } }])));
+  assert.equal(t.hotelSpot(saved), null);
+  const booked = { ...saved, bookings: [{ id: 'h', type: 'hotel', title: 'Grand' }], hotelGeo: { for: 'Grand, London', lat: 1, lon: 2 } };
+  assert.deepEqual(t.hotelSpot(booked), { lat: 1, lon: 2 });
 });
