@@ -2,6 +2,11 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.14 – 29 December 2026
+
+- Directions from your hotel to any planned place, in Google Maps
+- One button for a walking route through the whole day
+
 ## 1.0.13 – 27 December 2026
 
 - Explore has hotels, with their star class where the map lists it

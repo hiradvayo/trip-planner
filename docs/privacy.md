@@ -20,6 +20,7 @@ Only when you choose it:
 
 - **About this place** sends the place name and your destination to Wikipedia, only when you tap it. Like any website, Wikipedia also sees your internet address.
 - **Explore** sends your location, rounded to about 100 metres, or your destination's name to OpenStreetMap's services (Nominatim and Overpass). This happens only after you tap **Near me** or **In …**. **Measure from …** also sends your hotel booking's address. **Ratings and comments** opens Google Maps with the place's name. They also see your internet address.
+- **Directions from your hotel** and **Route for this day** open Google Maps with your hotel's position or address and the names of the places.
 - **Open menu link** opens the web address you saved.
 - **Directions** opens your maps app or Google Maps with that place and your destination.
 - **Share** sends the text to the app you pick. A shared itinerary leaves out booking codes.

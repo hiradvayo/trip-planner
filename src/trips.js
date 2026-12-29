@@ -203,6 +203,30 @@ export const mapUrl = (place, destination, os) => {
   return os === 'ios' ? `https://maps.apple.com/?q=${query}` : `https://www.google.com/maps/search/?api=1&query=${query}`;
 };
 
+// The hotel that directions start from: the one chosen in Explore, otherwise a hotel booking.
+export function hotelOf(trip) {
+  if (trip.base?.for === trip.destination) return { name: trip.base.name, point: `${trip.base.lat},${trip.base.lon}` };
+  const hotels = trip.bookings.filter((b) => b.type === 'hotel');
+  const booked = hotels.find((b) => b.address?.trim()) || hotels.find((b) => b.title?.trim());
+  if (!booked) return null;
+  return { name: booked.title, point: booked.address?.trim() || `${booked.title}, ${trip.destination}` };
+}
+
+// The day's planned places in time order. The hotel itself is not a stop.
+export const dayStops = (trip, day) => activitiesOn(trip, day).filter((a) => a.type !== 'stay' && a.place?.trim());
+
+export const MAX_STOPS = 10; // Google Maps links take 9 places in between and one at the end
+export const PHONE_BROWSER_STOPS = 4; // and only 3 in between in a phone's web browser
+
+// Google Maps directions from the hotel through the places, in order.
+export function routeUrl(from, places, destination, travelmode) {
+  const points = places.slice(0, MAX_STOPS).map((place) => `${place}, ${destination}`);
+  const params = ['api=1', `origin=${encodeURIComponent(from)}`, `destination=${encodeURIComponent(points[points.length - 1])}`];
+  if (points.length > 1) params.push(`waypoints=${encodeURIComponent(points.slice(0, -1).join('|'))}`);
+  if (travelmode) params.push(`travelmode=${travelmode}`);
+  return `https://www.google.com/maps/dir/?${params.join('&')}`;
+}
+
 // Plain text to send to friends. Booking codes stay out on purpose: they can give access to a booking.
 export function shareText(trip) {
   const lines = [`${trip.destination} · ${dateRange(trip.start, trip.end)}`];

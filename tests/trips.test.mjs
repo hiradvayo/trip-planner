@@ -305,3 +305,39 @@ test('the chosen hotel survives a backup, and a broken one is refused', () => {
   assert.deepEqual(t.readBackup(t.makeBackup([stay]))[0].base, stay.base);
   assert.throws(() => t.readBackup(t.makeBackup([{ ...stay, base: { name: 'Hotel', for: 'x', lat: 'north' } }])));
 });
+
+test('directions start at the chosen hotel, then a booked one', () => {
+  const x = { ...trip(), destination: 'London', bookings: [] };
+  assert.equal(t.hotelOf(x), null);
+  x.bookings = [{ id: 'f', type: 'flight', title: 'Flight' }, { id: 'h', type: 'hotel', title: 'Grand' }];
+  assert.deepEqual(t.hotelOf(x), { name: 'Grand', point: 'Grand, London' });
+  x.bookings[1].address = '1 Example Road';
+  assert.equal(t.hotelOf(x).point, '1 Example Road');
+  x.base = { name: 'Ritz', for: 'London', lat: 51.5, lon: -0.14 };
+  assert.deepEqual(t.hotelOf(x), { name: 'Ritz', point: '51.5,-0.14' });
+  x.base.for = 'Paris';
+  assert.equal(t.hotelOf(x).name, 'Grand');
+});
+
+test('a day route visits the planned places in time order', () => {
+  const day = '2027-02-27';
+  const x = { ...trip(), activities: [
+    { id: '1', day, time: '15:00', name: 'b', place: 'Tate', type: 'sight' },
+    { id: '2', day, time: '09:00', name: 'a', place: 'Big Ben', type: 'sight' },
+    { id: '3', day, time: '', name: 'no place', place: '', type: 'food' },
+    { id: '4', day, time: '08:00', name: 'sleep', place: 'Hotel', type: 'stay' },
+  ] };
+  const stops = t.dayStops(x, day).map((a) => a.place);
+  assert.deepEqual(stops, ['Big Ben', 'Tate']);
+  const url = new URL(t.routeUrl('51.5,-0.14', stops, 'London', 'walking'));
+  assert.equal(url.searchParams.get('origin'), '51.5,-0.14');
+  assert.equal(url.searchParams.get('destination'), 'Tate, London');
+  assert.equal(url.searchParams.get('waypoints'), 'Big Ben, London');
+  assert.equal(url.searchParams.get('travelmode'), 'walking');
+  const one = new URL(t.routeUrl('A', ['B & C'], 'London'));
+  assert.equal(one.searchParams.get('destination'), 'B & C, London');
+  assert.equal(one.searchParams.has('waypoints'), false);
+  const many = new URL(t.routeUrl('A', Array.from({ length: 14 }, (_, n) => `P${n}`), 'X'));
+  assert.equal(many.searchParams.get('waypoints').split('|').length, 9);
+  assert.equal(many.searchParams.get('destination'), 'P9, X');
+});

@@ -82,6 +82,15 @@ It needs internet. Well known places come first. Hotel stars are the official cl
 
 Tap **فارسی** on the first screen to use the app in Persian, with a right-to-left layout. Tap **English** to switch back. In Persian, dates and the date picker use the **Shamsi** calendar. Your trips are saved the same way in both languages, so you can switch at any time.
 
+## Directions from your hotel
+
+Choose your hotel once: tap **I am staying here** on a hotel in [Explore](#explore), or add a hotel in [Bookings](#bookings). Then, on the itinerary:
+
+- The **arrow** on an activity opens Google Maps with directions from your hotel to that place.
+- **Route for this day** opens a walking route from your hotel through the day's places, in time order. You can change to another way of travel in Google Maps.
+
+Only activities with a **Place** are included. Google Maps takes up to 10 stops, and a phone's web browser may show only 4. In [travel day](#travel-day) mode, directions still start from where you are.
+
 ## Trip check
 
 If something in your plan needs another look, a **things to check** card appears in the itinerary. Tap it to see why. It can warn you about:

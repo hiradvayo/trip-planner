@@ -6,7 +6,7 @@ import InfoSheet from '../InfoSheet';
 import MenuSheet from '../MenuSheet';
 import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
-import { ACTIVITY_TYPES, activitiesOn, dateParts, formatTimeInput, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
+import { ACTIVITY_TYPES, activitiesOn, dateParts, dayStops, formatTimeInput, hotelOf, MAX_STOPS, PHONE_BROWSER_STOPS, routeUrl, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
 function ActivitySheet({ item, onSave, onDelete, onClose }) {
@@ -73,6 +73,9 @@ function ActivitySheet({ item, onSave, onDelete, onClose }) {
   );
 }
 
+// A phone's web browser shows fewer stops on a Google Maps route than the Maps app does.
+const phoneBrowser = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Android|iPhone|iPad/i.test(navigator.userAgent);
+
 export default function Itinerary({ trip, update, remove }) {
   const c = useTheme();
   const days = tripDays(trip);
@@ -82,6 +85,8 @@ export default function Itinerary({ trip, update, remove }) {
   const [menuOf, setMenuOf] = useState(null);
   const [infoOf, setInfoOf] = useState(null);
   const items = activitiesOn(trip, day);
+  const hotel = hotelOf(trip);
+  const stops = dayStops(trip, day);
 
   return (
     <View style={ui.grow}>
@@ -105,6 +110,16 @@ export default function Itinerary({ trip, update, remove }) {
         <T variant="heading">
           {day >= trip.start && day <= trip.end ? tr('Day {n}', { n: digits(days.filter((d) => d >= trip.start && d <= day).length) }) : tr('Outside trip dates')} · {shortDate(day)}
         </T>
+        {stops.length > 0 && (hotel ? (
+          <View style={{ gap: 6 }}>
+            <Button soft icon="walk-outline" title={tr('Route for this day from {name}', { name: hotel.name })}
+              onPress={() => Linking.openURL(routeUrl(hotel.point, stops.map((a) => a.place), trip.destination, 'walking'))} />
+            {stops.length > MAX_STOPS && <T muted>{tr('Google Maps takes at most {n} stops, so later ones are left out.', { n: digits(MAX_STOPS) })}</T>}
+            {phoneBrowser && stops.length > PHONE_BROWSER_STOPS && <T muted>{tr('In a phone browser, Google Maps may show only the first {n} stops.', { n: digits(PHONE_BROWSER_STOPS) })}</T>}
+          </View>
+        ) : (
+          <T muted>{tr('Add your hotel in Bookings, or choose it in Explore, to get directions from it.')}</T>
+        ))}
         {items.map((a) => {
           const type = ACTIVITY_TYPES.find((t) => t.id === a.type) || ACTIVITY_TYPES[4];
           return (
@@ -125,8 +140,11 @@ export default function Itinerary({ trip, update, remove }) {
                   <IconButton name="reader-outline" label={tr('Menu of {name}', { name: a.name })} color={c.accent} onPress={() => setMenuOf(a)} />
                 )}
                 {!!a.place && (
-                  <IconButton name="navigate-outline" label={tr('Map of {name}', { name: a.place })} color={c.accent}
-                    onPress={() => Linking.openURL(mapUrl(a.place, trip.destination, Platform.OS))} />
+                  <IconButton name="navigate-outline" color={c.accent}
+                    label={hotel && a.type !== 'stay' ? tr('Directions from {from} to {to}', { from: hotel.name, to: a.place }) : tr('Map of {name}', { name: a.place })}
+                    onPress={() => Linking.openURL(hotel && a.type !== 'stay'
+                      ? routeUrl(hotel.point, [a.place], trip.destination)
+                      : mapUrl(a.place, trip.destination, Platform.OS))} />
                 )}
               </Card>
             </View>
