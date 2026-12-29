@@ -5,6 +5,7 @@ import Checks from './Checks';
 import InfoSheet from '../InfoSheet';
 import MenuSheet from '../MenuSheet';
 import PlanSheet from '../PlanSheet';
+import WeatherRow from '../WeatherRow';
 import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
 import { ACTIVITY_TYPES, activitiesOn, closedNote, dateParts, dayStops, formatTimeInput, hotelOf, MAX_STOPS, PHONE_BROWSER_STOPS, routeUrl, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
@@ -112,6 +113,7 @@ export default function Itinerary({ trip, update, remove }) {
         <T variant="heading">
           {day >= trip.start && day <= trip.end ? tr('Day {n}', { n: digits(days.filter((d) => d >= trip.start && d <= day).length) }) : tr('Outside trip dates')} · {shortDate(day)}
         </T>
+        <WeatherRow key={day} trip={trip} day={day} update={update} />
         {stops.length > 0 && <Button icon="shuffle-outline" title={tr('Plan this day')} onPress={() => setPlanning(true)} />}
         {stops.length > 0 && (hotel ? (
           <View style={{ gap: 6 }}>

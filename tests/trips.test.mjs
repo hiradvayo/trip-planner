@@ -232,7 +232,8 @@ test('every text has a Persian translation with the same blanks', async () => {
   const files = ['App.js', ...readdirSync(new URL('src', root), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`)];
   const keys = new Set([
     ...[...t.ACTIVITY_TYPES, ...t.EXPENSE_TYPES, ...t.BOOKING_TYPES, ...(await import('../src/places.js')).PLACE_TYPES].map((o) => o.label),
-    ...t.SUGGESTIONS, ...guide.COUNTRIES.map(([name]) => name), ...Object.keys(guide.PHRASES),
+    ...t.SUGGESTIONS, ...(await import('../src/weather.js')).WEATHER_ITEMS, ...guide.COUNTRIES.map(([name]) => name),
+    'Thunderstorms', 'Snow', 'Rain', 'Fog', 'Cloudy', 'Partly sunny', 'Sunny', ...Object.keys(guide.PHRASES),
     'Itinerary', 'Explore', 'Budget', 'Packing', 'Bookings', 'Journal', 'Toman', 'Rial', 'police', 'ambulance', 'ambulance and fire', 'or',
   ]);
   for (const file of files) {
@@ -372,4 +373,21 @@ test('closed places are pointed out, unknown hours are not', () => {
   assert.equal(t.closedNote(x, make('Mo-Su 10:00-18:00', '11:00')), null);
   assert.equal(t.closedNote(x, make('by appointment')), null);
   assert.ok(t.checkTrip(x, '2027-01-01').some((line) => line.startsWith('Museum:')));
+});
+
+test('the forecast is read, saved and turned into packing ideas', async () => {
+  const w = await import('../src/weather.js');
+  const days = w.readWeather({ daily: {
+    time: ['2027-02-27', '2027-02-28', '2027-03-01'], weather_code: [61, 0, 0],
+    temperature_2m_max: [8.4, 27, null], temperature_2m_min: [3.2, 15, null], precipitation_probability_max: [80, 0, 0],
+  } });
+  assert.deepEqual(days['2027-02-27'], { code: 61, max: 8, min: 3, rain: 80 });
+  assert.equal(days['2027-03-01'], undefined);
+  const x = { ...trip(), destination: 'x', start: '2027-02-27', end: '2027-02-28', weather: { for: 'x', at: '2027-02-20', days } };
+  assert.deepEqual(w.weatherTips(x), ['Umbrella', 'Rain jacket', 'Warm coat', 'Gloves', 'Hat', 'Sunscreen']);
+  assert.deepEqual(w.weatherTips({ ...x, destination: 'y' }), []);
+  assert.equal(w.weatherOf(x, '2027-02-28').max, 27);
+  assert.deepEqual(t.readBackup(t.makeBackup([x]))[0].weather, x.weather);
+  assert.equal(w.weatherKind(71).label, 'Snow');
+  assert.match(w.weatherUrl({ lat: 51.50744, lon: -0.12776 }), /latitude=51\.51&longitude=-0\.13/);
 });

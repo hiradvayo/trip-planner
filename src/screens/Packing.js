@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
 import { FA } from '../fa';
 import { SUGGESTIONS, newId } from '../trips';
+import { weatherTips } from '../weather';
 import { Card, Icon, IconButton, Input, Press, Progress, T, ui } from '../ui';
 
 export default function Packing({ trip, update, remove }) {
@@ -17,7 +18,9 @@ export default function Packing({ trip, update, remove }) {
     setName('');
   };
   // An item counts as added whichever language it was added in.
-  const ideas = SUGGESTIONS.filter((s) => !has(s) && !has(FA[s] || s));
+  const missing = (s) => !has(s) && !has(FA[s] || s);
+  const forWeather = weatherTips(trip).filter(missing);
+  const ideas = SUGGESTIONS.filter((s) => missing(s) && !forWeather.includes(s));
 
   return (
     <ScrollView contentContainerStyle={ui.page} keyboardShouldPersistTaps="handled">
@@ -47,19 +50,19 @@ export default function Packing({ trip, update, remove }) {
           ))}
         </Card>
       )}
-      {ideas.length > 0 && (
-        <>
-          <T variant="label" muted>{tr("QUICK ADD")}</T>
+      {[[tr('FOR THE WEATHER'), forWeather], [tr('QUICK ADD'), ideas]].map(([title, list]) => list.length > 0 && (
+        <View key={title} style={{ gap: 14 }}>
+          <T variant="label" muted>{title}</T>
           <View style={ui.wrap}>
-            {ideas.map((idea) => (
+            {list.map((idea) => (
               <Press key={idea} onPress={() => add(tr(idea))} style={[ui.chip, { backgroundColor: c.card }]}>
                 <Icon name="add" size={15} color={c.accent} />
                 <T variant="label">{tr(idea)}</T>
               </Press>
             ))}
           </View>
-        </>
-      )}
+        </View>
+      ))}
     </ScrollView>
   );
 }

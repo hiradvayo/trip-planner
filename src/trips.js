@@ -303,6 +303,8 @@ export function readBackup(text) {
     (t.bookings || []).every((b) => isText(b.title)) &&
     (t.budget === undefined || Number.isInteger(t.budget)) &&
     spotOk(t.center) && spotOk(t.hotelGeo) &&
+    (t.weather === undefined || (isText(t.weather?.for) && isDate(t.weather.at) && t.weather.days !== null && typeof t.weather.days === 'object' &&
+      Object.values(t.weather.days).every((d) => [d?.code, d?.max, d?.min, d?.rain].every(Number.isFinite)))) &&
     (t.base === undefined || (isText(t.base?.name) && isText(t.base.for) && Number.isFinite(t.base.lat) && Number.isFinite(t.base.lon))) &&
     ['currency', 'cover', 'passport', 'rate'].every((key) => t[key] === undefined || isText(t[key]));
   if (data?.app !== 'trip-planner' || !Array.isArray(data.trips) || !data.trips.every(valid)) {
