@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { isRTL, tr } from './i18n';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './theme';
 
@@ -123,19 +123,63 @@ export function Empty({ icon, title, text, children }) {
 export function Sheet({ title, onClose, children }) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  const [translateY] = useState(() => new Animated.Value(420));
+  const [backdropOpacity] = useState(() => new Animated.Value(0));
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(backdropOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 24, stiffness: 260, mass: 0.85 }),
+    ]).start();
+  }, [backdropOpacity, translateY]);
+
+  const closing = useRef(false);
+  const dismiss = () => {
+    if (closing.current) return;
+    closing.current = true;
+    Animated.parallel([
+      Animated.timing(backdropOpacity, { toValue: 0, duration: 130, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 700, duration: 130, useNativeDriver: true }),
+    ]).start(() => onCloseRef.current());
+  };
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+
+  const [responder] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) translateY.setValue(g.dy);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 72 || g.vy > 0.6) dismissRef.current();
+        else Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 260 }).start();
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 260 }).start();
+      },
+    }),
+  );
+
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[ui.sheetRoot, { backgroundColor: c.backdrop, paddingTop: insets.top + 12, direction: isRTL() ? 'rtl' : 'ltr' }]}>
-        <Pressable accessibilityLabel={tr("Dismiss")} style={{ flex: 1 }} onPress={onClose} />
-        <View style={[ui.sheet, { backgroundColor: c.card }]}>
-          <View style={ui.sheetHead}>
-            <T variant="heading">{title}</T>
-            <IconButton name="close" label={tr("Close")} onPress={onClose} background={c.soft} size={18} />
+    <Modal transparent animationType="none" onRequestClose={dismiss}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[ui.sheetRoot, { paddingTop: insets.top + 12, direction: isRTL() ? 'rtl' : 'ltr' }]}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop, opacity: backdropOpacity }]} />
+        <Pressable accessibilityLabel={tr("Dismiss")} style={{ flex: 1 }} onPress={dismiss} />
+        <Animated.View style={[ui.sheet, { backgroundColor: c.card, transform: [{ translateY }] }]}>
+          <View {...responder.panHandlers} style={ui.sheetDragArea}>
+            <View style={[ui.sheetHandle, { backgroundColor: c.border }]} />
+            <View style={ui.sheetHead}>
+              <T variant="heading">{title}</T>
+              <IconButton name="close" label={tr("Close")} onPress={dismiss} background={c.soft} size={18} />
+            </View>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: insets.bottom + 20 }}>
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -166,6 +210,8 @@ export const ui = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, elevation: 6, boxShadow: '0px 6px 16px rgba(0,0,0,0.25)',
   },
   sheetRoot: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 16, maxHeight: '90%', width: '100%', maxWidth: 640, alignSelf: 'center' },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 10, maxHeight: '90%', width: '100%', maxWidth: 640, alignSelf: 'center' },
+  sheetDragArea: { gap: 10 },
+  sheetHandle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center' },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
 });
