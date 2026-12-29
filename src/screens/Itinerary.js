@@ -7,7 +7,7 @@ import MenuSheet from '../MenuSheet';
 import PlanSheet from '../PlanSheet';
 import { photoUri, photosSupported, pickPhotos } from '../photos';
 import { useTheme } from '../theme';
-import { ACTIVITY_TYPES, activitiesOn, dateParts, dayStops, formatTimeInput, hotelOf, MAX_STOPS, PHONE_BROWSER_STOPS, routeUrl, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
+import { ACTIVITY_TYPES, activitiesOn, closedNote, dateParts, dayStops, formatTimeInput, hotelOf, MAX_STOPS, PHONE_BROWSER_STOPS, routeUrl, hasMenu, mapUrl, newId, parseTime, shortDate, today, tripDays, upsert, weekday } from '../trips';
 import { Button, Card, Chips, Empty, Fab, Icon, IconButton, Input, Press, Sheet, T, ui } from '../ui';
 
 function ActivitySheet({ item, onSave, onDelete, onClose }) {
@@ -134,6 +134,7 @@ export default function Itinerary({ trip, update, remove }) {
                   <View style={ui.grow}>
                     <T variant="strong">{a.name}</T>
                     {!!a.place && <T muted>{a.place}</T>}
+                    {!!closedNote(trip, a) && <T variant="label" color={c.danger}>{closedNote(trip, a)}</T>}
                   </View>
                 </Press>
                 {a.type === 'sight' && (

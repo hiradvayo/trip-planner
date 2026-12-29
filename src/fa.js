@@ -317,6 +317,8 @@ export const FA = {
   'That address was not found on the map.': 'این نشانی در نقشه پیدا نشد.',
   'Ratings and comments for {name}': 'امتیاز و نظرهای {name}',
   'Directions back to {name}': 'مسیر برگشت به {name}',
+  'The map says it is closed on {day}.': 'طبق نقشه در {day} تعطیل است.',
+  'The map says it is closed at {time} (open {hours}).': 'طبق نقشه ساعت {time} بسته است (باز: {hours}).',
   'Plan this day': 'برنامه‌ریزی این روز',
   'Plan {day}': 'برنامه‌ریزی {day}',
   'Day re-planned': 'برنامهٔ روز تغییر کرد',

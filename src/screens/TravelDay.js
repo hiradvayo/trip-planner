@@ -4,7 +4,7 @@ import { Linking, Modal, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MenuSheet from '../MenuSheet';
 import { useTheme } from '../theme';
-import { BOOKING_TYPES, bookingsFor, dayPlan, directionsTo, hasMenu, hotelOf, mapUrl, shortDate, today, tripDays, weekday, whenLabel } from '../trips';
+import { BOOKING_TYPES, bookingsFor, closedNote, dayPlan, directionsTo, hasMenu, hotelOf, mapUrl, shortDate, today, tripDays, weekday, whenLabel } from '../trips';
 import { Button, Card, Icon, IconButton, T, ui } from '../ui';
 
 const clockNow = () => new Date().toTimeString().slice(0, 5);
@@ -40,6 +40,7 @@ export default function TravelDay({ trip, onClose }) {
       <View style={ui.grow}>
         <T variant="strong">{a.name}</T>
         {!!a.place && <T muted>{a.place}</T>}
+        {!!closedNote(trip, a) && <T variant="label" color={c.danger}>{closedNote(trip, a)}</T>}
       </View>
       {a.type === 'food' && hasMenu(a) && <IconButton name="reader-outline" label={tr('Menu of {name}', { name: a.name })} color={c.accent} onPress={() => setMenuOf(a)} />}
       {!!a.place && <IconButton name="navigate-outline" label={tr('Directions to {name}', { name: a.place })} color={c.accent} onPress={() => directions(a.place)} />}
@@ -85,6 +86,7 @@ export default function TravelDay({ trip, onClose }) {
                 <T color="#fff">{digits(plan.next.time)}{plan.next.place ? ` · ${plan.next.place}` : ''}</T>
                 {!!plan.next.place && <Button soft icon="navigate" title={tr("Directions")} onPress={() => directions(plan.next.place)} />}
                 {!!plan.next.info && <T color="#fff">{plan.next.info.text}</T>}
+                {!!closedNote(trip, plan.next) && <T variant="strong" color="#fff">⚠ {closedNote(trip, plan.next)}</T>}
                 {plan.next.type === 'food' && hasMenu(plan.next) && <Button soft icon="reader-outline" title={tr("See the menu")} onPress={() => setMenuOf(plan.next)} />}
               </View>
             ) : (

@@ -1,4 +1,5 @@
 // Plain data rules for the app. No React here, so it can be tested with `npm test`.
+import { openState } from './hours.js';
 import { digits, getLanguage, toLatinDigits, tr } from './i18n.js';
 import { fromShamsi, monthLength, toShamsi } from './jalali.js';
 
@@ -247,6 +248,19 @@ export const withGeo = (trip, { center, hotelGeo, geos }) => ({
   activities: trip.activities.map((a) => (geos[a.id] ? { ...a, geo: geos[a.id] } : a)),
 });
 
+// A warning when the map's opening hours say a planned visit would find the door shut.
+export function closedNote(trip, activity) {
+  const geo = geoOf(activity, trip.destination);
+  if (!geo?.hours || activity.type === 'stay' || activity.type === 'travel') return null;
+  const { state, open } = openState(geo.hours, activity.day, activity.time);
+  if (state === 'closed-day') return tr('The map says it is closed on {day}.', { day: `${weekday(activity.day)} ${shortDate(activity.day)}` });
+  if (state !== 'closed-time') return null;
+  const clock = (mins) => digits(`${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`);
+  return tr('The map says it is closed at {time} (open {hours}).', {
+    time: digits(activity.time), hours: open.map(([from, to]) => `${clock(from)}–${clock(to)}`).join(', '),
+  });
+}
+
 // Directions from wherever you are now to a place.
 export const directionsTo = (point) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(point)}`;
 
@@ -394,6 +408,10 @@ export function checkTrip(trip, now = today()) {
     if (day < trip.start || day > trip.end) found.push(tr('{day}: plans fall outside your trip dates.', { day: label }));
     else if (planned && !items.length) found.push(tr('{day}: nothing planned yet.', { day: label }));
     if (items.length > 6) found.push(tr('{day}: {count} plans is a very full day.', { day: label, count: digits(items.length) }));
+    for (const a of items) {
+      const shut = closedNote(trip, a);
+      if (shut) found.push(`${a.name}: ${shut}`);
+    }
     const timed = items.filter((a) => a.time);
     for (let i = 1; i < timed.length; i++) {
       if (minutes(timed[i].time) - minutes(timed[i - 1].time) < 30) {

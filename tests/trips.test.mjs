@@ -362,3 +362,14 @@ test('looked up positions are saved, survive a backup, and drop when the place c
   const booked = { ...saved, bookings: [{ id: 'h', type: 'hotel', title: 'Grand' }], hotelGeo: { for: 'Grand, London', lat: 1, lon: 2 } };
   assert.deepEqual(t.hotelSpot(booked), { lat: 1, lon: 2 });
 });
+
+test('closed places are pointed out, unknown hours are not', () => {
+  const day = '2027-01-04'; // a Monday
+  const make = (hours, time = '') => ({ id: 'a', day, time, name: 'Museum', place: 'M', type: 'sight', geo: { for: 'M|x', lat: 1, lon: 1, hours } });
+  const x = { ...trip(), destination: 'x', start: day, end: day, activities: [make('Mo off')] };
+  assert.match(t.closedNote(x, x.activities[0]), /closed on Mon 4 Jan/);
+  assert.match(t.closedNote(x, make('Mo-Su 10:00-18:00', '09:00')), /closed at 09:00 \(open 10:00–18:00\)/);
+  assert.equal(t.closedNote(x, make('Mo-Su 10:00-18:00', '11:00')), null);
+  assert.equal(t.closedNote(x, make('by appointment')), null);
+  assert.ok(t.checkTrip(x, '2027-01-01').some((line) => line.startsWith('Museum:')));
+});
