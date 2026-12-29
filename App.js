@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { I18nManager, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import BackupSheet from './src/BackupSheet';
+import ShareSheet from './src/ShareSheet';
 import { shareMessage } from './src/files';
 import { removeUnusedPhotos } from './src/photos';
 import { askPermission, remindersSupported, syncReminders } from './src/reminders';
@@ -33,6 +34,7 @@ function Planner() {
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [shared, setShared] = useState(null); // text to copy by hand
+  const [sharing, setSharing] = useState(false);
   const [language, setChosen] = useState('en');
   setLanguage(language); // before anything below is drawn
   const direction = isRTL() ? 'rtl' : 'ltr';
@@ -147,7 +149,7 @@ function Planner() {
         {error && <T color={c.danger} style={{ padding: 20, paddingTop: insets.top + 8 }}>{error}</T>}
         {trip ? (
           <Trip key={trip.id} trip={trip} update={update} remove={remove} onBack={back} onEdit={() => setSheet('edit')}
-            onShare={share} onRemind={toggleReminders} />
+            onShare={() => setSharing(true)} onRemind={toggleReminders} />
         ) : (
           <View style={[ui.grow, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
             {trips && <Home trips={trips} onOpen={setOpenId} onNew={() => setSheet('new')} onBackup={() => setSheet('backup')} onLanguage={switchLanguage}
@@ -171,6 +173,9 @@ function Planner() {
             <T color={c.bg}>{note}</T>
           </View>
         </View>
+      )}
+      {sharing && trip && (
+        <ShareSheet trip={trip} update={update} onClose={() => setSharing(false)} onText={() => { setSharing(false); share(); }} />
       )}
       {shared && (
         <Sheet title={tr("Copy your itinerary")} onClose={() => setShared(null)}>

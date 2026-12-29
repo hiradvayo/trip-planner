@@ -33,6 +33,7 @@ export default function BackupSheet({ trips, onRestore, onClose }) {
       <T muted>{tr("Save all your trips to a file, then keep it somewhere safe such as your cloud drive or email. The file includes booking codes, so do not share it.")}</T>
       <Button icon="download-outline" title={tr("Save a backup")} onPress={save} />
       <Button soft icon="folder-open-outline" title={tr("Restore from a file")} onPress={restore} />
+      <T muted>{tr('Got a trip from a friend? Choose "Restore from a file".')}</T>
       <T muted>{tr("Photos are not included in the file. Restoring adds the trips in the file. A trip you already have is replaced by the saved copy.")}</T>
       {error && <T color={c.danger}>{error}</T>}
     </Sheet>

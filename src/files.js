@@ -4,11 +4,11 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
 
-export async function saveBackup(name, text) {
+export async function saveBackup(name, text, title = tr('Save your backup')) {
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
   file.write(text);
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: tr('Save your backup') });
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: title });
 }
 
 // Resolves to null if the user cancels.

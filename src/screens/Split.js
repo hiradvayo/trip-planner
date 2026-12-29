@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { digits, tr } from '../i18n';
 import { View } from 'react-native';
 import { useTheme } from '../theme';
-import { formatMoney, personInUse, personTotals, settlements, splitAll, unsplitExpenses } from '../trips';
+import { formatMoney, personInUse, renamePerson, personTotals, settlements, splitAll, unsplitExpenses } from '../trips';
 import { Button, Card, Chips, Icon, Input, Press, Sheet, T, ui } from '../ui';
 
 // "Me" is how the user is stored; shown in the chosen language.
@@ -57,7 +57,13 @@ function PeopleSheet({ trip, update, onClose }) {
       <T muted>{tr("Add the people you travel with. You are listed as \"Me\". Nobody needs the app.")}</T>
       {trip.people.map((p) => (
         <View key={p} style={[ui.row, { justifyContent: 'space-between' }]}>
-          <T variant="strong">{who(p)}</T>
+          <T variant="strong" style={ui.grow}>{who(p)}</T>
+          {/* A trip from a friend has names only, until you say which one you are. */}
+          {!trip.people.includes('Me') && (
+            <Press accessibilityLabel={tr('I am {name}', { name: p })} hitSlop={10} onPress={() => update((t) => ({ ...renamePerson(t, p, 'Me'), myName: p }))}>
+              <T variant="strong" color={c.accent}>{tr('This is me')}</T>
+            </Press>
+          )}
           <Press accessibilityLabel={tr('Remove {name}', { name: who(p) })} hitSlop={10} onPress={() => {
             if (personInUse(trip, p)) return setError(tr('{name} is part of an expense. Change that expense first.', { name: who(p) }));
             update((t) => ({ ...t, people: t.people.filter((x) => x !== p) }));
@@ -101,6 +107,7 @@ export default function Split({ trip, update }) {
               <Button title={tr("Split them equally, paid by me")} onPress={() => update((t) => splitAll(t, t.people.includes('Me') ? 'Me' : t.people[0]))} />
             </View>
           )}
+          {!trip.people.includes('Me') && <T muted>{tr('Tap People to say which one is you.')}</T>}
           {due.length === 0 && unsplit.length === 0 && <T muted>{tr("All square. Add an expense and choose who paid.")}</T>}
           {due.map((d) => (
             <T key={`${d.from}-${d.to}`}>{sentence(d)}: <T variant="strong">{money(d.cents)}</T></T>

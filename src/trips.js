@@ -306,15 +306,69 @@ export function readBackup(text) {
     (t.weather === undefined || (isText(t.weather?.for) && isDate(t.weather.at) && t.weather.days !== null && typeof t.weather.days === 'object' &&
       Object.values(t.weather.days).every((d) => [d?.code, d?.max, d?.min, d?.rain].every(Number.isFinite)))) &&
     (t.base === undefined || (isText(t.base?.name) && isText(t.base.for) && Number.isFinite(t.base.lat) && Number.isFinite(t.base.lon))) &&
-    ['currency', 'cover', 'passport', 'rate'].every((key) => t[key] === undefined || isText(t[key]));
+    ['currency', 'cover', 'passport', 'rate', 'myName'].every((key) => t[key] === undefined || isText(t[key]));
   if (data?.app !== 'trip-planner' || !Array.isArray(data.trips) || !data.trips.every(valid)) {
     throw new Error('Not a Trip Planner backup');
   }
   return data.trips.map(normalize);
 }
 
-// Trips in the backup replace the same trip; the others are kept.
-export const mergeTrips = (current, incoming) => incoming.reduce(upsert, current);
+// Renames a person everywhere in the cost splitting.
+export function renamePerson(trip, from, to) {
+  const swap = (name) => (name === from ? to : name);
+  return {
+    ...trip,
+    people: trip.people.map(swap),
+    expenses: trip.expenses.map((e) => ({
+      ...e,
+      ...(e.paidBy !== undefined && { paidBy: swap(e.paidBy) }),
+      ...(e.sharedBy && { sharedBy: e.sharedBy.map(swap) }),
+    })),
+  };
+}
+
+// The copy of a trip that is safe to send to a friend. "Me" becomes the sender's name.
+export function sharedCopy(trip, myName, { codes = false } = {}) {
+  const { journal, passport, rate, remind, myName: _, ...rest } = trip;
+  const copy = {
+    ...rest,
+    shared: true,
+    activities: trip.activities.map(({ menuPhotos, ...a }) => a),
+    bookings: codes ? trip.bookings : trip.bookings.map(({ code, ...b }) => b),
+  };
+  return myName && trip.people.includes('Me') ? renamePerson(copy, 'Me', myName) : copy;
+}
+
+export const tripFileName = (trip) => `trip-${trip.destination.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'plan'}.json`;
+
+// A friend's copy brings their plan, but keeps what was never sent: journal, passport, photos and codes.
+function takeShared(mine, theirs) {
+  const { shared, ...incoming } = theirs;
+  if (!mine) return incoming;
+  const kept = (list, id) => list.find((x) => x.id === id);
+  const next = {
+    ...incoming,
+    journal: mine.journal,
+    remind: mine.remind,
+    ...(mine.passport !== undefined && { passport: mine.passport }),
+    ...(mine.rate !== undefined && { rate: mine.rate }),
+    ...(mine.myName !== undefined && { myName: mine.myName }),
+    activities: incoming.activities.map((a) => {
+      const old = kept(mine.activities, a.id);
+      return old?.menuPhotos ? { ...a, menuPhotos: old.menuPhotos } : a;
+    }),
+    bookings: incoming.bookings.map((b) => {
+      const old = kept(mine.bookings, b.id);
+      return b.code === undefined && old?.code !== undefined ? { ...b, code: old.code } : b;
+    }),
+  };
+  const me = mine.myName;
+  return me && next.people.includes(me) && !next.people.includes('Me') ? renamePerson(next, me, 'Me') : next;
+}
+
+// Trips in the file replace the same trip; the others are kept.
+export const mergeTrips = (current, incoming) =>
+  incoming.reduce((list, trip) => upsert(list, trip.shared ? takeShared(list.find((x) => x.id === trip.id), trip) : trip), current);
 
 // Which reminders to schedule, soonest first. Phones only keep a limited number.
 export function reminderPlan(trips, now = new Date(), limit = 60) {

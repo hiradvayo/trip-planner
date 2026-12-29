@@ -391,3 +391,34 @@ test('the forecast is read, saved and turned into packing ideas', async () => {
   assert.equal(w.weatherKind(71).label, 'Snow');
   assert.match(w.weatherUrl({ lat: 51.50744, lon: -0.12776 }), /latitude=51\.51&longitude=-0\.13/);
 });
+
+test('a shared trip keeps private things at home and comes back together', () => {
+  const sender = t.newTrip({ destination: 'Rome', start: '2027-02-27', end: '2027-03-02', passport: '2030-01-01', remind: true,
+    people: ['Me', 'Sara'], journal: [{ id: '2027-02-27', note: 'private', photos: [] }],
+    activities: [{ id: 'a', day: '2027-02-27', name: 'x', menuPhotos: ['abc.jpg'] }],
+    bookings: [{ id: 'h', type: 'hotel', title: 'H', code: 'SECRET' }],
+    expenses: [{ id: 'e', name: 'Hotel', cents: 1000, paidBy: 'Me', sharedBy: ['Me', 'Sara'] }] });
+  const file = t.makeBackup([t.sharedCopy(sender, 'Kim')]);
+  assert.ok(!/SECRET|private|2030-01-01|abc\.jpg/.test(file));
+  assert.ok(t.makeBackup([t.sharedCopy(sender, 'Kim', { codes: true })]).includes('SECRET'));
+
+  // the friend has not seen this trip before, then says they are Sara
+  const [friend] = t.mergeTrips([], t.readBackup(file));
+  assert.deepEqual(friend.people, ['Kim', 'Sara']);
+  assert.equal(friend.shared, undefined);
+  const mine = { ...t.renamePerson(friend, 'Sara', 'Me'), myName: 'Sara' };
+  assert.deepEqual(t.settlements(mine), [{ from: 'Me', to: 'Kim', cents: 500 }]);
+
+  // the friend sends an update back: the sender keeps the journal, codes and photos, and is "Me" again
+  const changed = { ...mine, activities: [...mine.activities, { id: 'b', day: '2027-02-28', name: 'new' }] };
+  const back = t.readBackup(t.makeBackup([t.sharedCopy(changed, 'Sara')]));
+  const [updated] = t.mergeTrips([{ ...sender, myName: 'Kim' }], back);
+  assert.equal(updated.activities.length, 2);
+  assert.deepEqual(updated.people, ['Me', 'Sara']);
+  assert.equal(updated.journal[0].note, 'private');
+  assert.equal(updated.bookings[0].code, 'SECRET');
+  assert.equal(updated.passport, '2030-01-01');
+  assert.deepEqual(updated.activities[0].menuPhotos, ['abc.jpg']);
+  assert.equal(t.tripFileName({ destination: ' São Paulo! ' }), 'trip-são-paulo.json');
+  assert.equal(t.tripFileName({ destination: 'شیراز' }), 'trip-شیراز.json');
+});
