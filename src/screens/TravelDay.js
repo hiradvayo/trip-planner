@@ -4,7 +4,7 @@ import { Linking, Modal, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MenuSheet from '../MenuSheet';
 import { useTheme } from '../theme';
-import { BOOKING_TYPES, bookingsFor, dayPlan, hasMenu, mapUrl, shortDate, today, tripDays, weekday, whenLabel } from '../trips';
+import { BOOKING_TYPES, bookingsFor, dayPlan, directionsTo, hasMenu, hotelOf, mapUrl, shortDate, today, tripDays, weekday, whenLabel } from '../trips';
 import { Button, Card, Icon, IconButton, T, ui } from '../ui';
 
 const clockNow = () => new Date().toTimeString().slice(0, 5);
@@ -31,6 +31,7 @@ export default function TravelDay({ trip, onClose }) {
   const live = day === now.day;
   const plan = dayPlan(trip, day, live ? now.time : null);
   const bookings = bookingsFor(trip, day);
+  const hotel = hotelOf(trip);
   const directions = (place) => Linking.openURL(mapUrl(place, trip.destination, Platform.OS));
 
   const row = (a, faded) => (
@@ -91,6 +92,11 @@ export default function TravelDay({ trip, onClose }) {
                 <T variant="heading">{plan.current ? tr('Nothing else with a time today') : tr('No timed plans this day')}</T>
                 <T muted>{plan.anytime.length ? tr('See your any-time ideas below.') : tr('Enjoy the free time.')}</T>
               </Card>
+            )}
+
+            {hotel && (
+              <Button soft icon="bed-outline" title={tr('Directions back to {name}', { name: hotel.name })}
+                onPress={() => Linking.openURL(directionsTo(hotel.point))} />
             )}
 
             {section(tr('STARTED'), plan.current ? [plan.current] : [], false)}

@@ -316,6 +316,7 @@ export const FA = {
   'Measure from {name}': 'اندازه‌گیری از {name}',
   'That address was not found on the map.': 'این نشانی در نقشه پیدا نشد.',
   'Ratings and comments for {name}': 'امتیاز و نظرهای {name}',
+  'Directions back to {name}': 'مسیر برگشت به {name}',
   'Route for this day from {name}': 'مسیر این روز از {name}',
   'Directions from {from} to {to}': 'مسیر از {from} به {to}',
   'Add your hotel in Bookings, or choose it in Explore, to get directions from it.': 'برای مسیریابی از هتل، آن را در «رزروها» اضافه کنید یا در «کاوش» انتخاب کنید.',

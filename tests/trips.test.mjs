@@ -341,3 +341,9 @@ test('a day route visits the planned places in time order', () => {
   assert.equal(many.searchParams.get('waypoints').split('|').length, 9);
   assert.equal(many.searchParams.get('destination'), 'P9, X');
 });
+
+test('the way back starts from wherever you are', () => {
+  const url = new URL(t.directionsTo('51.5,-0.14'));
+  assert.equal(url.searchParams.get('destination'), '51.5,-0.14');
+  assert.equal(url.searchParams.has('origin'), false);
+});

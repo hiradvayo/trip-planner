@@ -227,6 +227,9 @@ export function routeUrl(from, places, destination, travelmode) {
   return `https://www.google.com/maps/dir/?${params.join('&')}`;
 }
 
+// Directions from wherever you are now to a place.
+export const directionsTo = (point) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(point)}`;
+
 // Plain text to send to friends. Booking codes stay out on purpose: they can give access to a booking.
 export function shareText(trip) {
   const lines = [`${trip.destination} · ${dateRange(trip.start, trip.end)}`];
