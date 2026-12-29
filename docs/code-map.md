@@ -37,6 +37,11 @@ Which file to open for each part of the app.
 | Language, Persian digits | [src/i18n.js](../src/i18n.js), [src/fa.js](../src/fa.js) |
 | Wikipedia lookup | [src/wiki.js](../src/wiki.js) |
 | Places from OpenStreetMap | [src/places.js](../src/places.js) |
+| Day planner | [src/planner.js](../src/planner.js), [src/PlanSheet.js](../src/PlanSheet.js), [src/locate.js](../src/locate.js) |
+| Day map | [src/MapSheet.js](../src/MapSheet.js), [src/tiles.js](../src/tiles.js) |
+| Opening hours | [src/hours.js](../src/hours.js) |
+| Weather | [src/weather.js](../src/weather.js), [src/WeatherRow.js](../src/WeatherRow.js) |
+| Sharing a trip | [src/ShareSheet.js](../src/ShareSheet.js) |
 | Your location | [src/location.js](../src/location.js), [src/location.web.js](../src/location.web.js) |
 | Saving, picking and sharing files | [src/files.js](../src/files.js), [src/files.web.js](../src/files.web.js) |
 | Journal photos | [src/photos.js](../src/photos.js), [src/photos.web.js](../src/photos.web.js) |
@@ -75,7 +80,8 @@ flowchart LR
   bookings:   [{ id, type, title, code, when, address, day }],
   journal:    [{ id: '2027-06-18', note, photos }],
   people: [], remind: false,
-  passport, country, language, rate   // trip pack
+  passport, country, language, rate,  // trip pack
+  base, center, hotelGeo, weather, myName
 }
 ```
 

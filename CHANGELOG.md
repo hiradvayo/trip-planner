@@ -2,6 +2,15 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.15 – 29 December 2026
+
+- Plan this day: an order with less travelling, keeping your booked times
+- A map of each day's places
+- Warnings when a place is closed at the time you planned
+- The weather for each day, with packing suggestions
+- Send a whole trip to a friend as a file
+- A button back to your hotel in travel day mode
+
 ## 1.0.14 – 29 December 2026
 
 - Directions from your hotel to any planned place, in Google Maps

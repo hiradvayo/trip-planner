@@ -89,7 +89,37 @@ Choose your hotel once: tap **I am staying here** on a hotel in [Explore](#explo
 - The **arrow** on an activity opens Google Maps with directions from your hotel to that place.
 - **Route for this day** opens a walking route from your hotel through the day's places, in time order. You can change to another way of travel in Google Maps.
 
-Only activities with a **Place** are included. Google Maps takes up to 10 stops, and a phone's web browser may show only 4. In [travel day](#travel-day) mode, directions still start from where you are.
+Only activities with a **Place** are included. Google Maps takes up to 10 stops, and a phone's web browser may show only 4. In [travel day](#travel-day) mode, directions start from where you are, and **Directions back to …** takes you to your hotel.
+
+## Plan this day
+
+On the itinerary, **Plan this day** looks up your places and proposes an order with less travelling, with a time for each.
+
+- Tap a time under **Booked times to keep** to lock or unlock it. Meals and journeys with a time start locked.
+- It waits for opening times it knows about, and warns you if you would be late or a place is closed.
+- Nothing changes until you tap **Use this plan**, and you can **Undo** it.
+
+It needs internet the first time for each place. Travel times are estimates from straight-line distances. Only activities with a **Place** are planned.
+
+## Map of the day
+
+**Map** shows the day's places as numbered pins, in order, with your hotel. Drag to move, use **+** and **−** to zoom, and tap a pin for directions. The map pictures need internet.
+
+## Closed places
+
+Once a place has been looked up, the app warns you if you planned it outside its opening hours. The hours come from OpenStreetMap. Many places have none listed and some are out of date, so check before you go.
+
+## Weather
+
+**Show the weather** adds the forecast to each day, from about two weeks ahead. It is saved, so you can read it offline; tap it to update. The **Packing** tab then suggests things for that weather.
+
+## Share a whole trip
+
+Tap the share button on a trip, then **Send trip file**. Your friend taps the cloud button on the first screen, then **Restore from a file**.
+
+- Your journal, photos and passport date are not sent. Booking codes are sent only if you tick the box.
+- Your name replaces "Me" in cost splitting. Your friend opens **People** and taps **This is me** next to theirs.
+- Trips do not sync by themselves. Send the file again after changes; their plan replaces yours, and you can **Undo**.
 
 ## Trip check
 

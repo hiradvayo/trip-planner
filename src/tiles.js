@@ -10,16 +10,17 @@ export function project({ lat, lon }, zoom) {
   return { x: ((lon + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
 }
 
-// The closest view that still shows every point.
-export function fit(points, width, height, pad = 48) {
-  for (let zoom = 16; zoom >= MIN_ZOOM; zoom--) {
-    const at = points.map((p) => project(p, zoom));
-    const xs = at.map((p) => p.x);
-    const ys = at.map((p) => p.y);
-    if (zoom === MIN_ZOOM || (Math.max(...xs) - Math.min(...xs) <= width - pad * 2 && Math.max(...ys) - Math.min(...ys) <= height - pad * 2)) {
-      return { zoom, x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 };
-    }
-  }
+// The closest view that still shows every point. The zoom can be between whole levels.
+export function fit(points, width, height, pad = 30) {
+  const at = points.map((p) => project(p, 0));
+  const xs = at.map((p) => p.x);
+  const ys = at.map((p) => p.y);
+  const spanX = Math.max(...xs) - Math.min(...xs);
+  const spanY = Math.max(...ys) - Math.min(...ys);
+  const room = Math.min((width - pad * 2) / (spanX || 1e-9), (height - pad * 2) / (spanY || 1e-9));
+  const zoom = Math.max(MIN_ZOOM, Math.min(16, Math.log2(Math.max(room, 1e-9))));
+  const scale = 2 ** zoom;
+  return { zoom, x: ((Math.max(...xs) + Math.min(...xs)) / 2) * scale, y: ((Math.max(...ys) + Math.min(...ys)) / 2) * scale };
 }
 
 export function zoomBy(view, step) {
@@ -28,16 +29,21 @@ export function zoomBy(view, step) {
   return { zoom, x: view.x * scale, y: view.y * scale };
 }
 
-// The tiles needed to cover the screen, and where each one goes.
+// The tiles needed to cover the screen, where each one goes and how big to draw it.
 export function tilesFor({ zoom, x, y }, width, height) {
+  const level = Math.floor(zoom);
+  const size = TILE * 2 ** (zoom - level);
   const left = x - width / 2;
   const top = y - height / 2;
-  const count = 2 ** zoom;
+  const count = 2 ** level;
   const tiles = [];
-  for (let col = Math.floor(left / TILE); col * TILE < left + width; col++) {
-    for (let row = Math.floor(top / TILE); row * TILE < top + height; row++) {
+  for (let col = Math.floor(left / size); col * size < left + width; col++) {
+    for (let row = Math.floor(top / size); row * size < top + height; row++) {
       if (row < 0 || row >= count) continue;
-      tiles.push({ key: `${zoom}/${col}/${row}`, url: `https://tile.openstreetmap.org/${zoom}/${((col % count) + count) % count}/${row}.png`, left: col * TILE - left, top: row * TILE - top });
+      tiles.push({
+        key: `${level}/${col}/${row}`, url: `https://tile.openstreetmap.org/${level}/${((col % count) + count) % count}/${row}.png`,
+        left: col * size - left, top: row * size - top, size,
+      });
     }
   }
   return tiles;

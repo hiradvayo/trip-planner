@@ -76,7 +76,7 @@ export default function MapSheet({ trip, day, update, onClose }) {
           {status === 'ready' && shown && (
             <>
               {tilesFor(shown, size.width, size.height).map((tile) => (
-                <Image key={tile.key} source={source(tile.url)} draggable={false} style={{ position: 'absolute', left: tile.left, top: tile.top, width: 256, height: 256 }} />
+                <Image key={tile.key} source={source(tile.url)} draggable={false} style={{ position: 'absolute', left: tile.left, top: tile.top, width: tile.size + 0.5, height: tile.size + 0.5 }} />
               ))}
               {points.slice(1).map((p, i) => {
                 const a = place(points[i]);
@@ -85,7 +85,7 @@ export default function MapSheet({ trip, day, update, onClose }) {
                 return (
                   <View key={`line${p.id}`} pointerEvents="none" style={{
                     position: 'absolute', left: (a.x + b.x) / 2 - length / 2, top: (a.y + b.y) / 2 - 2, width: length, height: 4, borderRadius: 2,
-                    backgroundColor: trip.cover, opacity: 0.55, transform: [{ rotate: `${Math.atan2(b.y - a.y, b.x - a.x)}rad` }],
+                    backgroundColor: trip.cover, opacity: 0.75, transform: [{ rotate: `${Math.atan2(b.y - a.y, b.x - a.x)}rad` }],
                   }} />
                 );
               })}

@@ -85,6 +85,8 @@ The two apps do not share data by themselves. Use [backup and restore](docs/guid
 
 Available in **English and Persian (فارسی)**, with a right-to-left layout.
 
+New: [plan a day automatically](docs/guide.md#plan-this-day), see it on a [map](docs/guide.md#map-of-the-day), check the [weather](docs/guide.md#weather) and [share a whole trip](docs/guide.md#share-a-whole-trip).
+
 Also included: [places to explore](docs/guide.md#explore) near you or at your destination, [restaurant menus](docs/guide.md#restaurant-menus), [facts about sights](docs/guide.md#about-a-sight), a [travel journal](docs/guide.md#journal), a [trip check](docs/guide.md#trip-check) that spots gaps in your plan, [reminders](docs/guide.md#reminders), [sharing](docs/guide.md#share-your-plan), and [light and dark mode](docs/images/dark-mode.png).
 
 *The screenshots use made-up sample trips.*
