@@ -12,10 +12,11 @@ export async function locate(trip, activities, lang, onProgress = () => {}) {
   const result = { geos: {}, missing: [] };
   if (!todo.length && !needHotel) return result;
 
-  let center = trip.center?.for === trip.destination ? trip.center : null;
+  // (a centre saved by an older version does not say whether it is a whole country, so it is looked up again)
+  let center = trip.center?.for === trip.destination && typeof trip.center.wide === 'boolean' ? trip.center : null;
   if (!center) {
     const town = await findTown(trip.destination, lang);
-    if (town) center = result.center = { for: trip.destination, lat: town.lat, lon: town.lon };
+    if (town) center = result.center = { for: trip.destination, lat: town.lat, lon: town.lon, wide: town.wide };
   }
   for (const [index, a] of todo.entries()) {
     onProgress(index + 1, todo.length);

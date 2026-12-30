@@ -422,3 +422,11 @@ test('a shared trip keeps private things at home and comes back together', () =>
   assert.equal(t.tripFileName({ destination: ' São Paulo! ' }), 'trip-são-paulo.json');
   assert.equal(t.tripFileName({ destination: 'شیراز' }), 'trip-شیراز.json');
 });
+
+test('the chosen city belongs to its destination and survives a backup', () => {
+  const x = { ...trip(), destination: 'Egypt', city: { for: 'Egypt', name: 'Luxor', lat: 25.7, lon: 32.6 } };
+  assert.equal(t.cityOf(x).name, 'Luxor');
+  assert.equal(t.cityOf({ ...x, destination: 'Italy' }), null);
+  assert.equal(t.readBackup(t.makeBackup([x]))[0].city.name, 'Luxor');
+  assert.throws(() => t.readBackup(t.makeBackup([{ ...x, city: { for: 'Egypt', lat: 1, lon: 1 } }])));
+});

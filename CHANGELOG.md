@@ -2,6 +2,11 @@
 
 [← Back to the main page](README.md) · [All downloads](https://github.com/hiradvayo/trip-planner/releases)
 
+## 1.0.16 – 31 December 2026
+
+- Fixed: Explore showed nothing when the destination was a whole country. It now asks which city
+- The planner, map and weather work for country destinations too
+
 ## 1.0.15 – 29 December 2026
 
 - Plan this day: an order with less travelling, keeping your booked times

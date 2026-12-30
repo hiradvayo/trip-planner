@@ -229,6 +229,9 @@ export function routeUrl(from, places, destination, travelmode) {
   return `https://www.google.com/maps/dir/?${params.join('&')}`;
 }
 
+// The city chosen in Explore, when the destination is a whole country or region.
+export const cityOf = (trip) => (trip.city?.for === trip.destination ? trip.city : null);
+
 // Where a place is, saved after looking it up. Renaming the place or the destination drops it.
 export const geoKey = (place, destination) => `${place.trim()}|${destination}`;
 export const geoOf = (activity, destination) => (activity.geo?.for === geoKey(activity.place || '', destination) ? activity.geo : null);
@@ -302,7 +305,7 @@ export function readBackup(text) {
     (t.packing || []).every((i) => isText(i.name)) &&
     (t.bookings || []).every((b) => isText(b.title)) &&
     (t.budget === undefined || Number.isInteger(t.budget)) &&
-    spotOk(t.center) && spotOk(t.hotelGeo) &&
+    spotOk(t.center) && spotOk(t.hotelGeo) && spotOk(t.city) && (t.city === undefined || isText(t.city.name)) &&
     (t.weather === undefined || (isText(t.weather?.for) && isDate(t.weather.at) && t.weather.days !== null && typeof t.weather.days === 'object' &&
       Object.values(t.weather.days).every((d) => [d?.code, d?.max, d?.min, d?.rain].every(Number.isFinite)))) &&
     (t.base === undefined || (isText(t.base?.name) && isText(t.base.for) && Number.isFinite(t.base.lat) && Number.isFinite(t.base.lon))) &&

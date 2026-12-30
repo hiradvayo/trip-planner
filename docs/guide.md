@@ -72,6 +72,9 @@ Open a trip and tap the **Explore** tab to find restaurants, cafés, hotels, mus
 
 1. Tap **Near me**, or **In …** with your destination to look before you travel.
 2. Choose the kind of place.
+
+If your destination is a whole country or region, such as Egypt, pick a city or type one. **Change city** switches to another. The weather follows the city you chose.
+
 3. Tap **Add to plan** to put a place on one of your days, or **Ratings and comments** to read what people say on Google Maps.
 
 **Where distances start:** **Near me** measures from where you are. **In …** measures from the centre of the town until you choose your hotel: tap **I am staying here** on a hotel, or **Measure from …** if your hotel booking has an address. Distances are straight lines, not walking routes.

@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import { digits, getLanguage, tr, translated } from '../i18n';
 import { currentPosition } from '../location';
-import { PLACE_TYPES, distanceLabel, findHere, findPlaces, findTown, reviewsUrl } from '../places';
+import { PLACE_TYPES, distanceKm, distanceLabel, findCities, findHere, findPlaces, findTown, reviewsUrl } from '../places';
 import { useTheme } from '../theme';
-import { geoKey, newId, shortDate, today, tripDays, weekday, webLink } from '../trips';
-import { Button, Card, Chips, Empty, Icon, Press, Sheet, T, ui } from '../ui';
+import { cityOf, geoKey, newId, shortDate, today, tripDays, weekday, webLink } from '../trips';
+import { Button, Card, Chips, Empty, Icon, Input, Press, Sheet, T, ui } from '../ui';
 
 const PROBLEMS = {
   denied: () => tr('Location is turned off for this app. Allow it in your settings, or use your destination.'),
@@ -43,9 +43,13 @@ export default function Explore({ trip, update }) {
   const base = trip.base?.for === trip.destination ? trip.base : null;
   const booked = trip.bookings.find((b) => b.type === 'hotel' && b.address?.trim());
   const found = useRef({}); // keeps earlier results, to go easy on the free map service
+  const [cities, setCities] = useState([]); // to choose from in a country or region
+  const [typed, setTyped] = useState('');
+  const cityList = useRef({});
+  const city = cityOf(trip);
 
   // Nothing is sent, and location is not asked for, until the user taps.
-  async function show(source, kind, known, stay = base) {
+  async function show(source, kind, known, stay = base, chosen = city) {
     const run = ++latest.current;
     const current = () => run === latest.current;
     setWhere(source);
@@ -57,9 +61,15 @@ export default function Explore({ trip, update }) {
       const lang = getLanguage();
       let center = known;
       if (!center) {
-        center = source === 'near' ? await findHere(await currentPosition(), lang) : await findTown(trip.destination, lang);
+        if (source === 'near') center = await findHere(await currentPosition(), lang);
+        else if (chosen) center = { lat: chosen.lat, lon: chosen.lon, town: chosen.name, country: chosen.country || '' };
+        else {
+          center = await findTown(trip.destination, lang);
+          if (center?.wide) return current() && askCity(center, lang);
+        }
         if (!center) throw new Error('unknown');
-        if (source === 'trip' && stay) center = { ...center, lat: stay.lat, lon: stay.lon, stay: stay.name };
+        // a hotel in another of the trip's cities is not the place to search from
+        if (source === 'trip' && stay && (!chosen || distanceKm(chosen, stay) < 50)) center = { ...center, lat: stay.lat, lon: stay.lon, stay: stay.name };
       }
       if (!current()) return;
       setSpot({ ...center, source });
@@ -71,6 +81,50 @@ export default function Explore({ trip, update }) {
       setStatus('ready');
     } catch (e) {
       if (current()) setStatus(problemFor(e));
+    }
+  }
+
+  // Offers the best known cities; any other can be typed.
+  async function askCity(town, lang) {
+    setStatus('city');
+    setSpot(null);
+    setNote(null);
+    const key = `${trip.destination}|${lang}`;
+    try {
+      cityList.current[key] ||= await findCities(town, lang);
+      setCities(cityList.current[key]);
+    } catch {
+      setCities([]); // typing a city still works
+    }
+  }
+
+  async function changeCity() {
+    setStatus('loading');
+    try {
+      const town = await findTown(trip.destination, getLanguage());
+      if (!town) throw new Error('unknown');
+      await askCity(town, getLanguage());
+    } catch (e) {
+      setStatus(problemFor(e));
+    }
+  }
+
+  async function chooseCity(name, search = name) {
+    if (!search.trim()) return;
+    setNote(null);
+    setStatus('loading');
+    try {
+      const town = await findTown(`${search.trim()}, ${trip.destination}`, getLanguage());
+      if (!town || town.wide) {
+        setStatus('city');
+        return setNote(tr('That city was not found. Check the spelling.'));
+      }
+      const next = { for: trip.destination, name: name.trim(), lat: town.lat, lon: town.lon, country: town.country };
+      update((t) => ({ ...t, city: next, weather: undefined })); // the old forecast was for somewhere else
+      setTyped('');
+      show('trip', type, null, base, next);
+    } catch (e) {
+      setStatus(problemFor(e));
     }
   }
 
@@ -96,7 +150,7 @@ export default function Explore({ trip, update }) {
   const startsAt = !spot ? '' : spot.source === 'near'
     ? tr('Distances are straight lines from where you are now.')
     : spot.stay ? tr('Distances are straight lines from {name}.', { name: spot.stay })
-      : tr('Distances are straight lines from the centre of {name}, not from your hotel.', { name: trip.destination });
+      : tr('Distances are straight lines from the centre of {name}, not from your hotel.', { name: city?.name || trip.destination });
 
   function add(day) {
     const place = adding;
@@ -126,7 +180,7 @@ export default function Explore({ trip, update }) {
       <ScrollView contentContainerStyle={ui.page}>
         <View style={ui.row}>
           {sourceButton('near', 'locate', tr('Near me'))}
-          {sourceButton('trip', 'map', tr('In {name}', { name: trip.destination }))}
+          {sourceButton('trip', 'map', tr('In {name}', { name: city?.name || trip.destination }))}
         </View>
         <Chips options={translated(PLACE_TYPES)} value={type.id}
           onChange={(id) => {
@@ -138,6 +192,20 @@ export default function Explore({ trip, update }) {
         {status === 'idle' && (
           <Empty icon="compass-outline" title={tr('Find places to go')} text={tr('Choose "Near me" or your destination to see well known places.')} />
         )}
+        {status === 'city' && (
+          <Card>
+            <T variant="strong">{tr('{name} is a large area. Which city are you visiting?', { name: trip.destination })}</T>
+            <View style={ui.wrap}>
+              {cities.map((option) => (
+                <Press key={option.name} onPress={() => chooseCity(option.name, option.search)} style={[ui.chip, { backgroundColor: c.soft }]}>
+                  <T variant="label">{option.name}</T>
+                </Press>
+              ))}
+            </View>
+            <Input label={tr('Another city')} value={typed} onChangeText={setTyped} onSubmitEditing={() => chooseCity(typed)} returnKeyType="search" />
+            <Button soft icon="search-outline" title={tr('Search this city')} onPress={() => chooseCity(typed)} />
+          </Card>
+        )}
         {status === 'loading' && <ActivityIndicator size="large" color={c.accent} style={{ marginTop: 30 }} />}
         {PROBLEMS[status] && (
           <Card>
@@ -148,6 +216,7 @@ export default function Explore({ trip, update }) {
         {status === 'ready' && (
           <>
             <T variant="heading">{[spot.town, spot.country].filter(Boolean).join(getLanguage() === 'fa' ? '، ' : ', ')}</T>
+            {spot.source === 'trip' && !!city && <Button soft icon="swap-horizontal-outline" title={tr('Change city')} onPress={changeCity} />}
             <T muted>{startsAt}</T>
             {spot.source === 'trip' && !!spot.stay && (
               <Button soft title={tr('Measure from the centre instead')} onPress={() => stayAt(null)} />

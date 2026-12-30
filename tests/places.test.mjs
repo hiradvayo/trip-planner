@@ -51,3 +51,20 @@ test('hotels show their star class, and chains are not pushed down', () => {
   assert.equal(list[0].name, 'Chain');
   assert.deepEqual(Object.fromEntries(list.map((x) => [x.name, x.stars])), { Chain: 4, Plain: 0, Odd: 0, Cafe: 0 });
 });
+
+test('a country asks for a city instead of searching its empty middle', () => {
+  const egypt = p.spot({ addresstype: 'country', osm_type: 'relation', osm_id: 1473947, address: { country: 'Egypt' } }, 26.25, 29.27);
+  assert.equal(egypt.wide, true);
+  assert.equal(egypt.area, 3601473947);
+  assert.equal(p.spot({ addresstype: 'city', address: {} }, 1, 1).wide, false);
+  assert.equal(p.spot({ addresstype: 'province', address: {} }, 1, 1).wide, false); // Tokyo
+
+  const data = { elements: [
+    { tags: { name: 'الأقصر', en: 'Luxor', fa: 'اقصر', fame: '80' } },
+    { tags: { name: 'القاهرة', en: 'Cairo', fame: '300' } },
+    { tags: { name: 'Luxor', en: 'Luxor', fame: '10' } },
+  ] };
+  assert.deepEqual(p.readCities(data, 'en').map((c) => c.name), ['Cairo', 'Luxor']);
+  assert.deepEqual(p.readCities(data, 'fa')[1], { name: 'اقصر', search: 'Luxor' });
+  assert.deepEqual(p.readCities(null, 'en'), []);
+});

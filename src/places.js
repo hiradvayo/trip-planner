@@ -38,7 +38,15 @@ async function ask(url, options = {}) {
 export const townOf = (address = {}) =>
   address.city || address.town || address.village || address.municipality || address.county || address.state || '';
 
-const spot = (result, lat, lon) => ({ lat, lon, town: townOf(result.address), country: result.address?.country || '' });
+// A country or region is too big to search around its middle (Egypt's is open desert).
+const WIDE = ['continent', 'country', 'state', 'region', 'state_district', 'archipelago'];
+
+export const spot = (result, lat, lon) => ({
+  lat, lon, town: townOf(result.address), country: result.address?.country || '',
+  kind: result.addresstype || '', wide: WIDE.includes(result.addresstype),
+  // the map's number for searching inside the area's borders
+  area: result.osm_type === 'relation' ? 3600000000 + result.osm_id : null,
+});
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 
 // Where a destination name is, or null if it is not found.
@@ -47,17 +55,41 @@ export async function findTown(name, lang) {
   return found ? spot(found, +found.lat, +found.lon) : null;
 }
 
+// The best known first: a place with much written about it has many details on the map.
+export function readCities(data, lang, limit = 12) {
+  const seen = new Set();
+  return [...(data?.elements || [])]
+    .sort((a, b) => Number(b.tags.fame) - Number(a.tags.fame))
+    .map(({ tags }) => ({ name: (lang === 'fa' ? tags.fa : tags.en) || tags.name, search: tags.en || tags.name }))
+    .filter((city) => city.name && !seen.has(city.name) && seen.add(city.name))
+    .slice(0, limit);
+}
+
+// Cities to choose from inside a country or region.
+export async function findCities(town, lang) {
+  if (!town.area) return [];
+  const kinds = town.kind === 'country' ? '["place"="city"]' : '["place"~"^(city|town)$"]';
+  const query = `[out:json][timeout:40];node(area:${town.area})${kinds}["name"];convert city name=t["name"],en=t["name:en"],fa=t["name:fa"],fame=count_tags();out;`;
+  const data = await ask('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `data=${encodeURIComponent(query)}`,
+  });
+  return readCities(data, lang);
+}
+
 // Where a named place in the destination is, with its opening hours when the map has them.
 export async function findSpot(place, destination, center, lang) {
   const search = `${NOMINATIM}/search?format=jsonv2&limit=1&extratags=1&accept-language=${lang}`;
   let [found] = await ask(`${search}&q=${encodeURIComponent(`${place}, ${destination}`)}`);
-  if (!found && center) {
+  if (!found && center && !center.wide) {
     const box = [center.lon - 0.5, center.lat + 0.35, center.lon + 0.5, center.lat - 0.35].join(',');
     [found] = await ask(`${search}&bounded=1&viewbox=${box}&q=${encodeURIComponent(place)}`);
   }
   if (!found) return null;
-  const spot = { lat: +found.lat, lon: +found.lon, hours: found.extratags?.opening_hours || '' };
-  return center && distanceKm(center, spot) > 60 ? null : spot; // a namesake far away is the wrong place
+  const at = { lat: +found.lat, lon: +found.lon, hours: found.extratags?.opening_hours || '' };
+  // a namesake far away is the wrong place, unless the trip covers a whole country
+  return center && !center.wide && distanceKm(center, at) > 60 ? null : at;
 }
 
 // About 100 metres is enough to suggest places, so the exact position is never sent.
